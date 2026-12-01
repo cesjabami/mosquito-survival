@@ -3160,9 +3160,10 @@ function isAppMode() {
   try { return !!(window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true; } catch (e) { return false; }
 }
 function instSteps() {
-  return IS_IOS
-    ? 'Tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>.'
-    : 'Open the browser menu (<b>&#8942;</b>) and tap <b>Install app</b> or <b>Add to Home screen</b>.';
+  const inApp = /FBAN|FBAV|Instagram|Line\/|Messenger|GSA\/|; wv\)|MicroMessenger|Viber|Telegram/i.test(navigator.userAgent);
+  if (inApp) return 'This looks like an in-app browser (opened from a scanner or chat app), and those cannot install apps. Tap the <b>&#8942;</b> or <b>Share</b> menu, choose <b>Open in Chrome</b> (or Safari), then tap INSTALL APP again.';
+  if (IS_IOS) return 'Open this page in <b>Safari</b>, tap the <b>Share</b> button, then tap <b>Add to Home Screen</b>.';
+  return 'Open the Chrome menu (<b>&#8942;</b>) and tap <b>Install app</b> or <b>Add to Home screen</b>. If you do not see it, remove the old Mosquito Survival icon from your phone first, then reload this page.';
 }
 function renderInstall() {
   const st = INST.state, done = st === 'installed' || (!INST.shell && isAppMode());
