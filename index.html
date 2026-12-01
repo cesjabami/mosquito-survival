@@ -3442,7 +3442,7 @@ function quitPress() {
 }
 function quitApp() {
   if (G.state === 'playing' || G.state === 'evolving') { G.prevState = G.state; G.state = 'paused'; }
-  try { SND.stopBuzz(); SND.stopMusic(); SND.stopAmbience(); } catch (e) {}
+  try { if (window.__bgMusOff) window.__bgMusOff(); SND.stopBuzz(); SND.stopMusic(); SND.stopAmbience(); if (SND.ctx) SND.ctx.suspend(); } catch (e) {}
   try { if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
   setOpen = false; hide('set'); hide('pause'); document.getElementById('bye').classList.remove('hidden');
   try { window.close(); } catch (e) {}
@@ -3631,6 +3631,16 @@ function bindEvents() {
   window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; input.keys[k] = false; });
   window.addEventListener('blur', () => { input.keys = {}; pauseGame(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+  /* background audio: silence everything when the app is hidden, swiped away or quit; bring the music back on return */
+  let bgMus = false;
+  const bgAudio = off => { try { const c = SND.ctx; if (!c) return;
+    if (off) { bgMus = !!SND.musicTimer; SND.stopMusic(); try { speechSynthesis.cancel(); } catch (e) {} if (c.state === 'running') c.suspend(); }
+    else if (!document.hidden) { c.resume(); if (bgMus && G.state !== 'paused') SND.startMusic(); bgMus = false; } } catch (e) {} };
+  window.__bgMusOff = () => { bgMus = false; };
+  document.addEventListener('visibilitychange', () => bgAudio(document.hidden));
+  window.addEventListener('pagehide', () => bgAudio(true));
+  window.addEventListener('pageshow', () => bgAudio(false));
+  document.addEventListener('freeze', () => bgAudio(true));
   window.addEventListener('resize', resize);
   const reflow = () => { [60, 200, 450, 900, 1600].forEach(t => setTimeout(resize, t)); };
   window.addEventListener('orientationchange', reflow);
