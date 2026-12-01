@@ -528,6 +528,65 @@ button.inst-corner{position:absolute;left:12px;top:12px;padding:6px 14px !import
   .stage-chips{display:none}
 }
 @media (max-width:420px) and (orientation:portrait){.hud-right .btns{gap:5px}.icon-btn{width:40px;height:40px}}
+
+/* ================================================================
+   LAYOUT SYSTEM v2 (landscape-first)
+   One set of tokens + shared rules; every screen reads from these.
+   --pad  outer edge spacing      --gap  spacing between siblings
+   --btn  touch target (icon btn) Cards are auto-fitted to the screen by JS.
+   ================================================================ */
+#app{--pad:clamp(8px,2.4vmin,18px);--gap:clamp(6px,1.6vmin,12px);--btn:clamp(36px,9.4vmin,46px);--safeL:env(safe-area-inset-left);--safeR:env(safe-area-inset-right);--safeT:env(safe-area-inset-top);--safeB:env(safe-area-inset-bottom)}
+.overlay{align-items:center !important;justify-content:center !important;overflow:hidden !important;padding:max(10px,var(--safeT)) max(10px,var(--safeR)) max(10px,var(--safeB)) max(10px,var(--safeL)) !important}
+.overlay>.card{max-height:none !important;overflow:visible !important;margin:0 auto !important;transform-origin:50% 50%;transform:scale(var(--fit,1)) !important}
+.icon-btn{width:var(--btn) !important;height:var(--btn) !important;border-radius:calc(var(--btn)*.3) !important}
+.gear-corner{width:var(--btn) !important;height:var(--btn) !important;top:var(--pad) !important;right:var(--pad) !important}
+button.inst-corner{left:var(--pad) !important;top:var(--pad) !important;height:var(--btn);display:flex;align-items:center;padding:0 14px !important}
+/* menu header: corner controls never collide with the brand/title (stack below them on narrow screens) */
+.menu-card .title,.menu-card .subtitle,.menu-card .brand,.menu-card .xmas-badge{text-align:center;margin-left:auto;margin-right:auto}
+@media (orientation:portrait),(max-width:640px){.menu-card{padding-top:calc(var(--pad) + var(--btn) + 8px) !important}}
+/* game over: the NEW RECORD ribbon sits in the flow, centered, never over the title */
+.over-card>.ribbon{position:static !important;transform:none !important;display:block;width:max-content;max-width:100%;margin:0 auto 6px !important}
+.over-card>.ribbon.hidden{display:none}
+/* HUD */
+#hud{padding-top:max(var(--pad),var(--safeT)) !important;padding-left:max(var(--pad),var(--safeL)) !important;padding-right:max(var(--pad),var(--safeR)) !important}
+.hud-right .btns{display:flex;gap:calc(var(--gap)*.6)}
+/* segmented control (orientation) */
+.seg{display:inline-flex;border:3px solid var(--navy);border-radius:16px;overflow:hidden;background:rgba(4,34,92,.55)}
+.seg button{font:400 12px/1 var(--title);color:#fff;background:transparent;border:0;padding:9px 12px;cursor:pointer;letter-spacing:.3px}
+.seg button.on{background:linear-gradient(#ffd24a,#ff9d1a);color:#3a1d00}
+/* rotate hint is a real button, shown only when the screen does not match the chosen orientation */
+.rotate{display:none !important;pointer-events:auto !important;cursor:pointer;border:2px solid var(--navy);color:#fff;font-family:var(--title);white-space:nowrap}
+.rotate.show{display:block !important}
+#app.playing .rotate{display:none !important}
+/* small landscape screens (phones sideways) */
+@media (orientation:landscape) and (max-height:520px){
+  #btnFull{display:none}
+  .set-card{width:min(720px,100%) !important;display:grid !important;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:start}
+  .set-card>h2,.set-card>#setBack{grid-column:1/-1}
+  .set-card>.settings{margin:0 !important}
+  .inst-card{display:block !important;width:min(560px,100%) !important}
+  #pause .small-card{width:min(560px,100%) !important}
+  #pause .stack{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #pause .stack>#btnResume{grid-column:1/-1}
+  #pause .stack>.btn,#victory .stack>.btn{margin:0 !important}
+}
+@media (orientation:landscape) and (max-width:700px){#btnFull{display:none}}
+
+/* portrait HUD: two tidy rows. Row 1 = score | buttons.  Row 2 = stage card | hearts */
+@media (orientation:portrait){
+  #hud{display:grid !important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"score btns" "stage hearts";align-items:center;gap:var(--gap) var(--gap);flex-wrap:nowrap}
+  #hud .hud-left{grid-area:score;justify-self:start;min-width:0}
+  #hud .hud-right{display:contents !important}
+  #hud .hud-right .btns{grid-area:btns;justify-self:end}
+  #hud .hud-right .hearts{grid-area:hearts;justify-self:end;align-self:center}
+  #hud .hud-right .threat{display:none}
+  #hud .hud-center{grid-area:stage;order:0 !important;flex:none !important;width:auto !important;max-width:none !important;margin:0 !important;min-width:0;align-items:stretch}
+  #hud .hud-center .stage-card{width:100%}
+  #hud .hud-center .combo{align-self:center}
+  #btnFull{display:none}
+}
+#setBack{justify-self:center}
+.set-card>#setBack{width:min(320px,100%);margin-left:auto;margin-right:auto}
 </style>
 
 </head>
@@ -661,7 +720,7 @@ button.inst-corner{position:absolute;left:12px;top:12px;padding:6px 14px !import
   </section>
 
   <!-- ================= VICTORY ================= -->
-  <div id="rotate" class="rotate">&#8635; Rotate your phone sideways (landscape) for the best view</div>
+  <button id="rotate" class="rotate" type="button"></button>
   <section id="victory" class="overlay hidden">
     <div class="card small-card victory-card">
       <div class="crown">&#9733;</div>
@@ -726,6 +785,7 @@ button.inst-corner{position:absolute;left:12px;top:12px;padding:6px 14px !import
         <label class="switch-row"><span>Music</span><input type="checkbox" id="tglMusic" checked><i class="switch"></i></label>
         <label class="slider-row"><span>Volume</span><input type="range" id="rngVol" min="0" max="100" value="80"></label>
         <div class="switch-row" id="rowFull"><span>Full screen</span><button id="btnFullSet" class="btn secondary mini" type="button">TOGGLE</button></div>
+        <div class="switch-row" id="rowOrient"><span>Screen</span><div class="seg" id="segOrient"><button type="button" id="btnOrLand" class="on">LANDSCAPE</button><button type="button" id="btnOrPort">PORTRAIT</button></div></div>
       </div>
       <div class="settings inst-box" id="instBox">
         <div class="inst-title">&#128241; Install on your phone</div>
@@ -744,8 +804,8 @@ button.inst-corner{position:absolute;left:12px;top:12px;padding:6px 14px !import
       <div class="inst-sub" id="instSub"></div>
       <ol class="inst-steps" id="instSteps"></ol>
       <button id="instOk" class="btn" type="button">GOT IT</button>
-      <div class="inst-arrow" id="instArrow" aria-hidden="true">&#11014;</div>
     </div>
+      <div class="inst-arrow" id="instArrow" aria-hidden="true">&#11014;</div>
   </section>
 
 </div>
@@ -2827,16 +2887,16 @@ function drawShowcase(t) {
   const sc = G.showcase; if (!sc) return;
   const d = SHOW[sc.kind]; if (!d) return;
   const k = clamp(sc.t / sc.dur, 0, 1), bandIn = easeOut(clamp(sc.t / 0.35, 0, 1)), bandOut = 1 - clamp((sc.t - (sc.dur - 0.3)) / 0.3, 0, 1), vis = bandIn * bandOut;
-  const by = H * 0.2, bh = H * 0.6 * vis, cy = H * 0.5;
+  const topY = Math.max(H * 0.18, hudBottom() + 8), botY = Math.max(topY + 120, H * 0.84), fullH = botY - topY, by = topY, bh = fullH * vis, cy = (topY + botY) / 2;
   ctx.save();
   // dark band that grows from the middle
   ctx.fillStyle = 'rgba(8,4,30,0.78)'; ctx.fillRect(0, cy - bh / 2, W, bh);
   ctx.fillStyle = '#ff3b5c'; ctx.fillRect(0, cy - bh / 2 - 3, W, 3); ctx.fillRect(0, cy + bh / 2, W, 3);
   ctx.beginPath(); ctx.rect(0, cy - bh / 2, W, bh); ctx.clip();
   // swoosh: slow in the middle, very fast at both ends
-  const wide = W / H > 1.55, fz = clamp(H / 720, 0.42, 1), hold = wide ? W * 0.24 : 0;   // short/wide screens (phone landscape): smaller enemy parked to the right of the text
+  const wide = W / H > 1.55, fz = clamp(fullH / 430, 0.42, 1), hold = wide ? W * 0.24 : 0;   // short/wide screens (phone landscape): smaller enemy parked to the right of the text
   const a = (k - 0.5) * 2, spd = Math.abs(a) * Math.abs(a), x = W / 2 + hold * (1 - spd) + Math.sign(a) * spd * Math.abs(a) * (W / 2 + 340), vel = Math.abs(a) * Math.abs(a);
-  const ey = by + H * 0.6 * d.y * 0.92 + (d.y < 0.6 ? 0 : -H * 0.05) - H * 0.02;
+  const ey = by + fullH * d.y * 0.92 + (d.y < 0.6 ? 0 : -H * 0.05) - H * 0.02;
   // speed streaks behind the enemy
   ctx.globalAlpha = clamp(vel * 1.6, 0, 0.8);
   for (let i = 0; i < 9; i++) { const yy = cy - H * 0.2 + (i / 8) * H * 0.4 + Math.sin(i * 7.1) * 8, len = 160 + (i * 53 % 190), dirS = -Math.sign(a || 1); const g = ctx.createLinearGradient(x, 0, x + dirS * len, 0); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(x, x + dirS * len), yy, len, 2.5); }
@@ -3086,7 +3146,7 @@ function makeIcons() {
 }
 function buildUI() {
   ['btnFull', 'hud', 'hudScore', 'hudBest', 'stageChips', 'stageName', 'stageLabel', 'growthText', 'growthFill', 'comboPill', 'comboVal', 'comboFill', 'hearts', 'threatVal', 'btnSound', 'btnPause',
-    'banner', 'hint', 'menu', 'pause', 'gameover', 'victory', 'menuChain', 'menuBoard', 'menuRecord', 'srvWarn', 'lb', 'lbMe', 'lbBoard', 'lbFoot', 'lbClose', 'lbBack', 'btnLBmenu', 'btnLBpause', 'btnLBgo', 'btnLBhud', 'btnSetHud', 'inst', 'instClose', 'instOk', 'instSub', 'instSteps', 'instArrow', 'btnSetMenu', 'btnSetPause', 'btnInstMenu', 'btnInstall', 'btnFullSet', 'rowFull', 'instNote', 'instBox', 'set', 'setClose', 'setBack', 'menuTip', 'inpName', 'inpDept', 'playInfo', 'playInfoTxt', 'btnSwitch', 'goTotal', 'loading', 'loadFill', 'loadTxt', 'loadTip', 'loadBug', 'btnPlay', 'btnResume', 'btnRestart', 'btnMenu', 'tglSfx', 'tglMusic', 'rngVol',
+    'banner', 'hint', 'menu', 'pause', 'gameover', 'victory', 'menuChain', 'menuBoard', 'menuRecord', 'srvWarn', 'lb', 'lbMe', 'lbBoard', 'lbFoot', 'lbClose', 'lbBack', 'btnLBmenu', 'btnLBpause', 'btnLBgo', 'btnLBhud', 'btnSetHud', 'rotate', 'rowOrient', 'btnOrLand', 'btnOrPort', 'inst', 'instClose', 'instOk', 'instSub', 'instSteps', 'instArrow', 'btnSetMenu', 'btnSetPause', 'btnInstMenu', 'btnInstall', 'btnFullSet', 'rowFull', 'instNote', 'instBox', 'set', 'setClose', 'setBack', 'menuTip', 'inpName', 'inpDept', 'playInfo', 'playInfoTxt', 'btnSwitch', 'goTotal', 'loading', 'loadFill', 'loadTxt', 'loadTip', 'loadBug', 'btnPlay', 'btnResume', 'btnRestart', 'btnMenu', 'tglSfx', 'tglMusic', 'rngVol',
     'btnContinue', 'btnFinish', 'vicScore', 'goTitle', 'goScore', 'goBest', 'goStage', 'goStageImg', 'goEaten', 'goTime', 'goRecord', 'goBoard', 'goSaveState', 'btnAgain', 'btnGoMenu', 'goTip', 'app', 'flash'
   ].forEach(id => els[id] = $(id));
   els.stageBar = els.growthFill.parentNode;
@@ -3117,7 +3177,7 @@ function buildUI() {
   els.rngVol.value = Math.round(SND.vol * 100); els.tglSfx.checked = SND.sfxOn; els.tglMusic.checked = SND.musicOn;
   els.btnSound.classList.toggle('muted', SND.muted);
   els.inpName.value = store.get('mff_name', ''); els.inpDept.value = store.get('mff_dept', ''); G.locked = store.get('mff_locked', '') === '1' && !!els.inpName.value && !!els.inpDept.value; G.name = cleanName(els.inpName.value); G.dept = cleanDept(els.inpDept.value);
-  els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 13</span>';
+  els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 15</span>';
   syncStage(true); syncHearts(false); renderPlayInfo();
 }
 function saveSettings() { store.setJson('mff_set', { vol: SND.vol, sfx: SND.sfxOn, music: SND.musicOn, muted: SND.muted }); }
@@ -3384,6 +3444,7 @@ function startGame() {
 function beginGame() {
   SND.init(); SND.resume();
   if (window.matchMedia && window.matchMedia('(pointer:coarse)').matches && !fsEl()) toggleFullscreen(true);   // phones: use the whole screen
+  oriApply(true);
   newGame(); input.joy = null; G.state = 'playing';
   hide('menu'); hide('gameover'); hide('pause'); hide('victory'); hide('banner'); show('hud');
   els.app.classList.add('playing');
@@ -3395,7 +3456,7 @@ function goMenu() {
   G.state = 'menu'; SND.stopBuzz(); SND.stopMusic(); SND.stopAmbience();
   hide('hud'); hide('pause'); hide('gameover'); hide('victory'); hide('banner'); hide('hint'); show('menu');
   els.app.classList.remove('playing');
-  els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 13</span>';
+  els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 15</span>';
   renderMenu(); SND.click();
 }
 function pauseGame() {
@@ -3464,7 +3525,7 @@ function bindEvents() {
   document.addEventListener('pointerdown', () => { SND.init(); SND.resume(); }, { once: false, passive: true });
 
   els.btnPlay.addEventListener('click', startGame);
-  els.btnSwitch.addEventListener('click', () => { G.locked = false; store.set('mff_locked', ''); G.status = null; els.inpName.value = ''; els.inpDept.value = ''; G.name = ''; G.dept = ''; els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 13</span>'; renderPlayInfo(); renderMenu(); try { els.inpName.focus(); } catch (x) {} });
+  els.btnSwitch.addEventListener('click', () => { G.locked = false; store.set('mff_locked', ''); G.status = null; els.inpName.value = ''; els.inpDept.value = ''; G.name = ''; G.dept = ''; els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 15</span>'; renderPlayInfo(); renderMenu(); try { els.inpName.focus(); } catch (x) {} });
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setBoardTab(b.dataset.tab)));
   els.inpName.addEventListener('animationend', () => els.inpName.classList.remove('shake')); els.inpDept.addEventListener('animationend', () => els.inpDept.classList.remove('shake'));
   els.btnAgain.addEventListener('click', startGame);
@@ -3478,6 +3539,10 @@ function bindEvents() {
   els.btnInstMenu.addEventListener('click', doInstall);
   els.instClose.addEventListener('click', closeInstHelp); els.instOk.addEventListener('click', closeInstHelp);
   els.btnFullSet.addEventListener('click', () => toggleFullscreen());
+  els.btnOrLand.addEventListener('click', () => oriSet('land')); els.btnOrPort.addEventListener('click', () => oriSet('port'));
+  els.rotate.addEventListener('click', () => oriApply(true));
+  oriRender(); oriApply(false);
+  try { if (window.ResizeObserver) { const ro = new ResizeObserver(queueFit); document.querySelectorAll('#app .overlay > .card').forEach(c => ro.observe(c)); } } catch (x) {}
   if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) els.rowFull.classList.add('hidden');
   initInstall();
   els.lbClose.addEventListener('click', closeLB); els.lbBack.addEventListener('click', closeLB);
@@ -3493,6 +3558,54 @@ function bindEvents() {
   els.tglSfx.addEventListener('change', () => { SND.init(); SND.sfxOn = els.tglSfx.checked; SND.applyLevels(); saveSettings(); SND.click(); });
   els.tglMusic.addEventListener('change', () => { SND.init(); SND.musicOn = els.tglMusic.checked; SND.applyLevels(); saveSettings(); });
   els.rngVol.addEventListener('input', () => { SND.init(); SND.vol = clamp(+els.rngVol.value / 100, 0, 1); SND.applyLevels(); saveSettings(); });
+}
+
+/* ============================== LAYOUT SYSTEM + ORIENTATION ========= */
+const ORI = { pref: (store.get('mff_orient', 'land') === 'port') ? 'port' : 'land' };   // landscape is the default
+function devPortrait() { return (window.innerHeight || 0) > (window.innerWidth || 0); }
+function oriMismatch() { return coarse && ((ORI.pref === 'land') === devPortrait()); }
+function oriLock() {
+  if (!coarse) return Promise.resolve(false);
+  try { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock(ORI.pref === 'land' ? 'landscape' : 'portrait').then(() => true, () => false); } catch (x) {}
+  return Promise.resolve(false);
+}
+function oriHint() {
+  if (!els.rotate) return;
+  const m = oriMismatch();
+  els.rotate.textContent = ORI.pref === 'land' ? '\u21BB Tap to play in landscape, or turn your phone sideways' : '\u21BB Tap to play in portrait, or turn your phone upright';
+  els.rotate.classList.toggle('show', m);
+}
+function oriRender() {
+  if (els.btnOrLand) { els.btnOrLand.classList.toggle('on', ORI.pref === 'land'); els.btnOrPort.classList.toggle('on', ORI.pref === 'port'); }
+  if (els.rowOrient) els.rowOrient.classList.toggle('hidden', !coarse);   // only phones/tablets need it
+}
+function oriApply(gesture) {
+  oriHint(); if (!coarse) return;
+  oriLock().then(ok => {
+    if (!oriMismatch()) { oriHint(); return; }
+    if (!ok && gesture && !fsEl() && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) { toggleFullscreen(true); setTimeout(() => oriLock().then(oriHint), 350); }
+    else oriHint();
+  });
+}
+function oriSet(p) { ORI.pref = p; store.set('mff_orient', p); oriRender(); oriApply(true); setTimeout(resize, 120); SND.click(); }
+// every card is scaled down (never up) so it always fits the visible screen, whatever the orientation or size
+let fitQueued = false;
+function fitCards() {
+  fitQueued = false;
+  const cards = document.querySelectorAll('#app .overlay > .card');
+  cards.forEach(c => {
+    if (c.parentElement.classList.contains('hidden')) return;
+    c.style.setProperty('--fit', '1');
+    const w = c.offsetWidth, h = c.offsetHeight; if (!w || !h) return;
+    const mh = 12, mv = (els.rotate && els.rotate.classList.contains('show')) ? 40 : 12, up = clamp(Math.min(VW, VH) / 560, 1, 1.6), s = Math.max(0.5, Math.min(up, (VH - 2 * mv) / h, (VW - 2 * mh) / w));
+    c.style.setProperty('--fit', Math.abs(s - 1) > 0.005 ? s.toFixed(3) : '1');
+  });
+}
+function queueFit() { if (fitQueued) return; fitQueued = true; requestAnimationFrame(fitCards); }
+function hudBottom() {   // lowest edge (world units) of the top HUD, so full-width banners start below it
+  let b = 0; const r0 = els.app.getBoundingClientRect();
+  document.querySelectorAll('#hud .stage-card, #hud .combo:not(.hidden), #hud .hearts, #hud .btns, #hud .score-pill').forEach(e => { const r = e.getBoundingClientRect(); if (r.width) b = Math.max(b, r.bottom - r0.top); });
+  return b / SC;
 }
 
 /* ============================== RESIZE / BOOT ======================= */
@@ -3514,6 +3627,8 @@ function resize() {
     for (const f of foods) { f.x *= rx; f.y *= ry; f.baseY *= ry; }
     threats.length = 0; clouds.length = 0;   // layout changed: restart the active dangers
   }
+  els.app.dataset.orient = VW >= VH ? 'landscape' : 'portrait'; els.app.dataset.size = Math.min(VW, VH) < 420 ? 'xs' : Math.min(VW, VH) < 640 ? 's' : Math.min(VW, VH) < 900 ? 'm' : 'l';
+  oriHint(); queueFit();
   buildBackground();
   P.x = clamp(P.x, 20, WW - 20); P.y = clamp(P.y, 20, HH - 24); updateCamera(0, true);
   for (const f of foods) if (f.mode === 'crawl') f.y = LAY.farY - f.r * 0.45 + 2;
