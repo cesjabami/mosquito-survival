@@ -486,7 +486,14 @@ h3{color:#fff4a8 !important;font-family:var(--title);font-weight:400;text-shadow
 .inst-title{font-family:var(--title);font-size:17px;letter-spacing:1px}
 .inst-note{font-size:14px;line-height:1.4;opacity:.95}
 .inst-note b{color:#ffe27a}
-.inst-link{font-size:12px !important}
+.inst-link{display:inline-block;margin:8px 0 2px !important;padding:7px 20px !important;font-family:var(--title);font-size:15px !important;letter-spacing:1.5px;text-decoration:none !important;color:#fff !important;
+  background:linear-gradient(#6df07a,#25a63a);border:3px solid var(--navy);border-radius:999px;box-shadow:0 4px 0 var(--navy2);text-shadow:0 2px 0 rgba(0,0,0,.35);animation:instPulse 2.2s ease-in-out infinite}
+.inst-link:active{transform:translateY(2px);box-shadow:0 2px 0 var(--navy2)}
+.inst-link.hidden{display:none !important}
+@keyframes instPulse{50%{transform:scale(1.06)}}
+button.inst-corner{position:absolute;left:12px;top:12px;padding:6px 14px !important;font-size:13px !important;z-index:3;margin:0 !important;cursor:pointer}
+@media (max-width:520px) and (min-height:521px){button.inst-corner{left:10px;top:12px;padding:6px 14px !important;font-size:13px !important}}
+@media (max-height:520px){.inst-link{padding:4px 12px !important;font-size:11px !important}button.inst-corner{left:10px;top:8px}}
 #set .btn{margin-top:8px}
 @media (max-height:520px){.set-card{padding:8px 14px 10px !important}.set-card h2{font-size:20px;margin:0 0 2px}.set-card .settings{margin-top:6px;padding:8px 12px;gap:6px}.inst-note{font-size:12px}.gear-corner{width:34px;height:34px;top:8px;right:10px}}
 .menu-card .subtitle{display:none}
@@ -568,6 +575,7 @@ h3{color:#fff4a8 !important;font-family:var(--title);font-weight:400;text-shadow
   <!-- ================= MAIN MENU ================= -->
   <section id="menu" class="overlay">
     <div class="card menu-card">
+      <button type="button" id="btnInstMenu" class="inst-link inst-corner hidden">&#128241; INSTALL APP</button>
       <button id="btnSetMenu" class="icon-btn gear-corner" type="button" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
       <div class="brand">MAPECON GAME COLLECTION</div>
       <h1 class="title"><span>MOSQUITO</span><span>SURVIVAL</span></h1>
@@ -602,7 +610,7 @@ h3{color:#fff4a8 !important;font-family:var(--title);font-weight:400;text-shadow
         <datalist id="deptList"><option value="Human Resources"><option value="Operations"><option value="Sales"><option value="Marketing"><option value="Finance"><option value="Accounting"><option value="Admin"><option value="IT"><option value="Technical"><option value="Logistics"><option value="Purchasing"><option value="Management"></datalist>
         <button id="btnPlay" class="btn big">PLAY</button>
       </div>
-      <div class="play-info" id="playInfo"><span id="playInfoTxt"></span> <button type="button" id="btnSwitch" class="link-btn hidden">Not you? Switch player</button> <button type="button" id="btnInstMenu" class="link-btn inst-link hidden">&#128241; Install app on your phone</button></div>
+      <div class="play-info" id="playInfo"><span id="playInfoTxt"></span> <button type="button" id="btnSwitch" class="link-btn hidden">Not you? Switch player</button></div>
       <div class="srv-warn hidden" id="srvWarn"></div>
       <div class="tip" id="menuTip"></div>
     </div>
