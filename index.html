@@ -2834,25 +2834,27 @@ function drawShowcase(t) {
   ctx.fillStyle = '#ff3b5c'; ctx.fillRect(0, cy - bh / 2 - 3, W, 3); ctx.fillRect(0, cy + bh / 2, W, 3);
   ctx.beginPath(); ctx.rect(0, cy - bh / 2, W, bh); ctx.clip();
   // swoosh: slow in the middle, very fast at both ends
-  const a = (k - 0.5) * 2, spd = Math.abs(a) * Math.abs(a), x = W / 2 + Math.sign(a) * spd * Math.abs(a) * (W / 2 + 340), vel = Math.abs(a) * Math.abs(a);
+  const wide = W / H > 1.55, fz = clamp(H / 720, 0.42, 1), hold = wide ? W * 0.24 : 0;   // short/wide screens (phone landscape): smaller enemy parked to the right of the text
+  const a = (k - 0.5) * 2, spd = Math.abs(a) * Math.abs(a), x = W / 2 + hold * (1 - spd) + Math.sign(a) * spd * Math.abs(a) * (W / 2 + 340), vel = Math.abs(a) * Math.abs(a);
   const ey = by + H * 0.6 * d.y * 0.92 + (d.y < 0.6 ? 0 : -H * 0.05) - H * 0.02;
   // speed streaks behind the enemy
   ctx.globalAlpha = clamp(vel * 1.6, 0, 0.8);
   for (let i = 0; i < 9; i++) { const yy = cy - H * 0.2 + (i / 8) * H * 0.4 + Math.sin(i * 7.1) * 8, len = 160 + (i * 53 % 190), dirS = -Math.sign(a || 1); const g = ctx.createLinearGradient(x, 0, x + dirS * len, 0); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(x, x + dirS * len), yy, len, 2.5); }
   ctx.globalAlpha = 1;
   // the enemy itself (it flies in, hangs for a moment, then swooshes out)
-  { const gr = ctx.createRadialGradient(x, ey - 60 * d.s, 10, x, ey - 60 * d.s, 230 * Math.max(d.s, 0.6)); gr.addColorStop(0, 'rgba(190,215,255,.34)'); gr.addColorStop(1, 'rgba(190,215,255,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 330, ey - 330, 660, 480); }
-  ctx.save(); ctx.translate(x, ey); ctx.scale(d.s * (0.9 + 0.1 * (1 - vel)), d.s * (0.9 + 0.1 * (1 - vel))); d.draw(ctx, t); ctx.restore();
+  { const gr = ctx.createRadialGradient(x, ey - 60 * d.s * fz, 10, x, ey - 60 * d.s * fz, 230 * Math.max(d.s, 0.6) * fz); gr.addColorStop(0, 'rgba(190,215,255,.34)'); gr.addColorStop(1, 'rgba(190,215,255,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 330, ey - 330, 660, 480); }
+  ctx.save(); ctx.translate(x, ey); ctx.scale(d.s * fz * (0.9 + 0.1 * (1 - vel)), d.s * fz * (0.9 + 0.1 * (1 - vel))); d.draw(ctx, t); ctx.restore();
   // text
   const ta = clamp((sc.t - 0.25) / 0.3, 0, 1) * bandOut;
   ctx.globalAlpha = ta; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  ctx.font = '400 ' + Math.round(clamp(W * 0.022, 14, 22)) + 'px Bungee, "Trebuchet MS", sans-serif'; ctx.fillStyle = '#ff6b85'; ctx.strokeStyle = 'rgba(10,0,30,.9)'; ctx.lineWidth = 5;
-  const y1 = cy - bh / 2 + clamp(H * 0.075, 36, 56); ctx.strokeText('NEW ENEMY!  WATCH OUT', W / 2, y1); ctx.fillText('NEW ENEMY!  WATCH OUT', W / 2, y1);
-  ctx.font = '400 ' + Math.round(clamp(W * 0.045, 24, 52)) + 'px Bungee, "Trebuchet MS", sans-serif'; ctx.fillStyle = '#fff'; ctx.lineWidth = 7;
-  const nm = (THREAT_NAMES[sc.kind] || sc.kind).toUpperCase(), y2 = y1 + clamp(H * 0.085, 40, 66); ctx.strokeText(nm, W / 2, y2); ctx.fillText(nm, W / 2, y2);
-  ctx.font = '600 ' + Math.round(clamp(W * 0.0175, 12, 19)) + 'px Fredoka, "Trebuchet MS", sans-serif'; ctx.fillStyle = '#ffe9a8'; ctx.lineWidth = 4;
-  const tip = THREAT_TIPS[sc.kind] || '', y3 = cy + bh / 2 - clamp(H * 0.05, 22, 34);
-  ctx.strokeText(tip, W / 2, y3, W - 30); ctx.fillText(tip, W / 2, y3, W - 30);
+  const tx = wide ? W * 0.36 : W / 2, tmax = wide ? W * 0.68 : W - 30;
+  ctx.font = '400 ' + Math.round(Math.min(clamp(W * 0.022, 14, 22), H * 0.055)) + 'px Bungee, "Trebuchet MS", sans-serif'; ctx.fillStyle = '#ff6b85'; ctx.strokeStyle = 'rgba(10,0,30,.9)'; ctx.lineWidth = 5;
+  const y1 = cy - bh / 2 + clamp(H * 0.075, 24, 56) + (W < H ? 78 * vis : 0); ctx.strokeText('NEW ENEMY!  WATCH OUT', tx, y1, tmax); ctx.fillText('NEW ENEMY!  WATCH OUT', tx, y1, tmax);
+  ctx.font = '400 ' + Math.round(Math.min(clamp(W * 0.045, 24, 52), H * 0.1)) + 'px Bungee, "Trebuchet MS", sans-serif'; ctx.fillStyle = '#fff'; ctx.lineWidth = 7;
+  const nm = (THREAT_NAMES[sc.kind] || sc.kind).toUpperCase(), y2 = y1 + clamp(H * 0.085, 30, 66); ctx.strokeText(nm, tx, y2, tmax); ctx.fillText(nm, tx, y2, tmax);
+  ctx.font = '600 ' + Math.round(Math.min(clamp(W * 0.0175, 12, 19), H * 0.04)) + 'px Fredoka, "Trebuchet MS", sans-serif'; ctx.fillStyle = '#ffe9a8'; ctx.lineWidth = 4;
+  const tip = THREAT_TIPS[sc.kind] || '', y3 = cy + bh / 2 - clamp(H * 0.05, 14, 34);
+  ctx.strokeText(tip, tx, y3, tmax); ctx.fillText(tip, tx, y3, tmax);
   ctx.restore();
 }
 
@@ -3115,7 +3117,7 @@ function buildUI() {
   els.rngVol.value = Math.round(SND.vol * 100); els.tglSfx.checked = SND.sfxOn; els.tglMusic.checked = SND.musicOn;
   els.btnSound.classList.toggle('muted', SND.muted);
   els.inpName.value = store.get('mff_name', ''); els.inpDept.value = store.get('mff_dept', ''); G.locked = store.get('mff_locked', '') === '1' && !!els.inpName.value && !!els.inpDept.value; G.name = cleanName(els.inpName.value); G.dept = cleanDept(els.inpDept.value);
-  els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 11</span>';
+  els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 12</span>';
   syncStage(true); syncHearts(false); renderPlayInfo();
 }
 function saveSettings() { store.setJson('mff_set', { vol: SND.vol, sfx: SND.sfxOn, music: SND.musicOn, muted: SND.muted }); }
@@ -3393,7 +3395,7 @@ function goMenu() {
   G.state = 'menu'; SND.stopBuzz(); SND.stopMusic(); SND.stopAmbience();
   hide('hud'); hide('pause'); hide('gameover'); hide('victory'); hide('banner'); hide('hint'); show('menu');
   els.app.classList.remove('playing');
-  els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 11</span>';
+  els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 12</span>';
   renderMenu(); SND.click();
 }
 function pauseGame() {
@@ -3462,7 +3464,7 @@ function bindEvents() {
   document.addEventListener('pointerdown', () => { SND.init(); SND.resume(); }, { once: false, passive: true });
 
   els.btnPlay.addEventListener('click', startGame);
-  els.btnSwitch.addEventListener('click', () => { G.locked = false; store.set('mff_locked', ''); G.status = null; els.inpName.value = ''; els.inpDept.value = ''; G.name = ''; G.dept = ''; els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 11</span>'; renderPlayInfo(); renderMenu(); try { els.inpName.focus(); } catch (x) {} });
+  els.btnSwitch.addEventListener('click', () => { G.locked = false; store.set('mff_locked', ''); G.status = null; els.inpName.value = ''; els.inpDept.value = ''; G.name = ''; G.dept = ''; els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 12</span>'; renderPlayInfo(); renderMenu(); try { els.inpName.focus(); } catch (x) {} });
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setBoardTab(b.dataset.tab)));
   els.inpName.addEventListener('animationend', () => els.inpName.classList.remove('shake')); els.inpDept.addEventListener('animationend', () => els.inpDept.classList.remove('shake'));
   els.btnAgain.addEventListener('click', startGame);
