@@ -23,7 +23,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Mosquito">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="MAPECON pest-control awareness game: Mosquito Survival (Christmas Edition)">
+  <meta name="description" content="Fly, feed and evolve from a tiny mosquito into a Titan. Christmas Edition!">
 <style>
 :root{
   --lime:#b6ff4a; --lime2:#6fe03a; --aqua:#3df0d2; --pink:#ff5d8f; --orange:#ffb347; --gold:#ffd84a;
@@ -640,6 +640,13 @@ img{-webkit-user-drag:none;user-drag:none}
 .loading.tap #loadTxt{animation:tapBlink .9s ease-in-out infinite alternate;font-size:1.25em;letter-spacing:2px}
 .loading.tap{cursor:pointer}
 @keyframes tapBlink{to{opacity:.35}}
+
+/* ---------- quit button ---------- */
+.set-actions{display:flex;gap:12px;justify-content:center;align-items:center;width:100%}.set-actions .btn{flex:1 1 0;min-width:0 !important;max-width:240px;margin:0 !important}
+.btn.danger{background:linear-gradient(180deg,#ff9a9a 0%,#e8444b 50%,#b3202a 100%) !important;box-shadow:0 5px 0 #6e0f16,0 10px 22px rgba(0,0,0,.4) !important;}
+.btn.danger.arm{animation:quitpulse .5s ease-in-out infinite alternate}
+@keyframes quitpulse{to{transform:scale(1.04)}}
+.loading.tap .load-txt{animation:quitpulse .7s ease-in-out infinite alternate}
 </style>
 
 </head>
@@ -843,7 +850,18 @@ img{-webkit-user-drag:none;user-drag:none}
         <div class="inst-note" id="instNote"></div>
         <button id="btnInstall" class="btn hidden" type="button">INSTALL APP</button>
       </div>
-      <button id="setBack" class="btn" type="button">BACK</button>
+      <div class="set-actions">
+        <button id="setBack" class="btn" type="button">BACK</button>
+        <button id="btnQuit" class="btn danger" type="button">QUIT GAME</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="bye" class="overlay hidden" style="z-index:500">
+    <div class="card small-card">
+      <h2>THANKS FOR PLAYING!</h2>
+      <p style="margin:0 0 14px">You can close this app now.</p>
+      <button id="btnPlayAgain" class="btn" type="button">PLAY AGAIN</button>
     </div>
   </section>
 
@@ -3414,7 +3432,22 @@ function doInstall() {
 function openSettings() {
   if (setOpen) return; setOpen = true; renderInstall(); show('set'); SND.click();
 }
-function closeSettings() { if (!setOpen) return; setOpen = false; hide('set'); SND.click(); }
+function closeSettings() { if (!setOpen) return; quitReset(); setOpen = false; hide('set'); SND.click(); }
+let quitArm = 0, quitTimer = 0;
+function quitReset() { clearTimeout(quitTimer); quitArm = 0; const b = document.getElementById('btnQuit'); if (b) { b.textContent = 'QUIT GAME'; b.classList.remove('arm'); } }
+function quitPress() {
+  SND.click();
+  if (!quitArm) { quitArm = 1; const b = document.getElementById('btnQuit'); b.textContent = 'TAP AGAIN TO QUIT'; b.classList.add('arm'); quitTimer = setTimeout(quitReset, 3200); return; }
+  quitReset(); quitApp();
+}
+function quitApp() {
+  if (G.state === 'playing' || G.state === 'evolving') { G.prevState = G.state; G.state = 'paused'; }
+  try { SND.stopBuzz(); SND.stopMusic(); SND.stopAmbience(); } catch (e) {}
+  try { if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
+  setOpen = false; hide('set'); hide('pause'); document.getElementById('bye').classList.remove('hidden');
+  try { window.close(); } catch (e) {}
+}
+
 function initInstall() {
   let inFrame = true; try { inFrame = window.top !== window; } catch (e) { inFrame = true; }
   if (!inFrame) {
@@ -3537,7 +3570,7 @@ function beginGame() {
   showHint(coarse ? 'Drag your finger to fly around the pond. Eat insects with a GREEN glow!' : 'Move the mouse (or use WASD) to fly around the pond. Eat insects with a GREEN glow!', 5600);
 }
 function goMenu() {
-  G.state = 'menu'; SND.stopBuzz(); SND.stopMusic(); SND.stopAmbience();
+  G.state = 'menu'; SND.stopBuzz(); SND.stopAmbience(); SND.setTrack('xmas'); SND.startMusic();
   hide('hud'); hide('pause'); hide('gameover'); hide('victory'); hide('banner'); hide('hint'); show('menu');
   els.app.classList.remove('playing');
   els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 16</span>';
@@ -3619,6 +3652,7 @@ function bindEvents() {
   els.btnSetHud.addEventListener('click', () => { if (playing()) pauseGame(); openSettings(); });
   els.btnSetMenu.addEventListener('click', openSettings); els.btnSetPause.addEventListener('click', openSettings);
   els.setClose.addEventListener('click', closeSettings); els.setBack.addEventListener('click', closeSettings);
+  document.getElementById('btnQuit').addEventListener('click', quitPress); document.getElementById('btnPlayAgain').addEventListener('click', () => { try { location.reload(); } catch (e) {} });
   els.btnInstall.addEventListener('click', doInstall);
   els.btnInstMenu.addEventListener('click', doInstall);
   els.instClose.addEventListener('click', closeInstHelp); els.instOk.addEventListener('click', closeInstHelp);
@@ -3765,6 +3799,7 @@ function toggleFullscreen(on) {
 }
 function boot() {
   els.app = $('app');
+  try { SND.init(); SND.setTrack('xmas'); SND.startMusic(); } catch (e) {}   // music from the loading screen (plays at once in the installed app; in a browser it starts on the first tap)
   try { if (store.get('mff_ver', '') !== '4') { ['mff_high', 'mff_board', 'mff_board2', 'mff_players'].forEach(k => localStorage.removeItem(k)); store.set('mff_ver', '4'); } } catch (e) {}
   QUAL.q = (coarse || (navigator.hardwareConcurrency || 8) <= 4 || Math.min(screen.width, screen.height) < 700) ? 1 : 2;
   const L = $('loading'), fill = $('loadFill'), txt = $('loadTxt'), tip = $('loadTip'), bug = $('loadBug'), t0 = performance.now();

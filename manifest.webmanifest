@@ -1,7 +1,7 @@
 {
   "name": "Mosquito Survival",
   "short_name": "Mosquito",
-  "description": "MAPECON pest-control awareness game. Eat, grow, evolve and climb the leaderboard.",
+  "description": "Fly, feed and evolve from a tiny mosquito into a Titan. Christmas Edition!",
   "id": "./",
   "start_url": "./?source=app",
   "scope": "./",
