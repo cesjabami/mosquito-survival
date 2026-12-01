@@ -5,6 +5,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#120f33">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
   <title>Mosquito Survival</title>
   <!-- Optional web fonts. If they cannot load, the CSS falls back to system fonts. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -587,6 +591,55 @@ button.inst-corner{left:var(--pad) !important;top:var(--pad) !important;height:v
 }
 #setBack{justify-self:center}
 .set-card>#setBack{width:min(320px,100%);margin-left:auto;margin-right:auto}
+
+/* ================= GAME-STYLE APP FEEL ================= */
+html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+input,textarea{-webkit-user-select:text;user-select:text}
+canvas{touch-action:none}
+img{-webkit-user-drag:none;user-drag:none}
+/* enemy intro card */
+.intro-card{width:min(520px,100%) !important;text-align:center}
+.intro-ribbon{display:block;width:max-content;max-width:100%;margin:0 auto 6px;padding:5px 18px;border:3px solid var(--navy);border-radius:16px;background:linear-gradient(#ff6b85,#e0264a);color:#fff;font:400 clamp(14px,3.4vmin,20px)/1 var(--title);letter-spacing:1px;text-shadow:0 2px 0 var(--navy);animation:introPulse .9s ease-in-out infinite alternate}
+.intro-stage{margin:6px auto;border:3px solid var(--navy);border-radius:22px;background:radial-gradient(ellipse at 50% 60%,rgba(190,215,255,.30),rgba(4,34,92,.65));display:flex;align-items:center;justify-content:center;padding:6px;width:100%;box-sizing:border-box}
+.intro-stage canvas{display:block;width:min(100%,420px);height:auto;aspect-ratio:560/320;animation:introFloat 1.8s ease-in-out infinite alternate}
+.intro-card h2{margin:6px 0 2px;font-size:clamp(26px,7vmin,44px)}
+.intro-tip{margin:0 auto 8px;max-width:30em;font-size:clamp(13px,2.8vmin,17px);line-height:1.3;color:#ffe9a8;font-weight:600}
+.intro-bar{height:8px;border-radius:6px;background:rgba(0,0,0,.35);border:2px solid var(--navy);overflow:hidden;margin:0 auto 10px;width:70%}
+.intro-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9d1a,#ffd24a)}
+#intro{z-index:45;background:radial-gradient(ellipse at 50% 40%,rgba(10,30,90,.35),rgba(3,10,40,.82)) !important}
+#intro .card{animation:introPop .38s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes introPop{from{opacity:0;translate:0 24px;scale:.86}to{opacity:1;translate:0 0;scale:1}}
+@keyframes introFloat{to{translate:0 -6px}}
+@keyframes introPulse{to{scale:1.05}}
+@media (orientation:landscape) and (max-height:520px){
+  .intro-card{width:min(760px,100%) !important;display:grid !important;grid-template-columns:1.05fr 1fr;grid-template-areas:"rib rib" "stage name" "stage tip" "stage bar" "stage go";column-gap:14px;align-items:center}
+  .intro-ribbon{grid-area:rib}.intro-stage{grid-area:stage;margin:0}.intro-card h2{grid-area:name;margin:0}.intro-tip{grid-area:tip;margin:4px 0}.intro-bar{grid-area:bar;width:100%;margin:4px 0}.intro-card #introGo{grid-area:go}
+  .intro-stage canvas{width:100%}
+}
+/* get ready: spinner, then 3-2-1 */
+.ready{position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(18,80,170,.80),rgba(3,12,48,.94));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.ready.hidden{display:none}
+.ready-box{text-align:center;color:#fff;font-family:var(--title)}
+.ready-spin{width:clamp(48px,14vmin,84px);height:clamp(48px,14vmin,84px);margin:0 auto;border-radius:50%;border:clamp(6px,1.6vmin,10px) solid rgba(255,255,255,.22);border-top-color:#ffd24a;border-right-color:#ff9d1a;animation:readySpin .8s linear infinite;box-shadow:0 0 24px rgba(255,210,74,.35)}
+.ready-num{font-size:clamp(90px,34vmin,220px);line-height:1;color:#ffe27a;text-shadow:0 6px 0 var(--navy),0 0 34px rgba(255,210,74,.7);-webkit-text-stroke:clamp(3px,.9vmin,6px) var(--navy);paint-order:stroke fill;display:none}
+.ready-num.pop{animation:readyPop .85s cubic-bezier(.2,1.5,.4,1) both}
+.ready-txt{margin-top:12px;font-size:clamp(16px,4vmin,26px);letter-spacing:1px;text-shadow:0 3px 0 var(--navy)}
+.ready.count .ready-spin{display:none}
+.ready.count .ready-num{display:block}
+@keyframes readySpin{to{transform:rotate(360deg)}}
+@keyframes readyPop{0%{opacity:0;scale:2.2}35%{opacity:1;scale:.92}60%{scale:1.05}100%{opacity:1;scale:1}}
+/* rotate gate (phones held upright) */
+.rotate-block{position:absolute;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#1e6fd0,#0a2a66);text-align:center;color:#fff;font-family:var(--title);padding:24px}
+.rotate-block.on{display:flex}
+.rb-phone{width:64px;height:112px;margin:0 auto 22px;border:6px solid #fff;border-radius:14px;position:relative;animation:rbTurn 2.2s ease-in-out infinite;transform-origin:50% 50%}
+.rb-phone i{position:absolute;left:50%;bottom:7px;width:18px;height:4px;margin-left:-9px;border-radius:3px;background:#fff}
+@keyframes rbTurn{0%,15%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+.rb-title{font-size:clamp(20px,6vw,30px);color:#ffe27a;text-shadow:0 3px 0 var(--navy);margin-bottom:8px}
+.rb-sub{font:600 clamp(13px,3.6vw,17px)/1.35 var(--body,Fredoka,sans-serif);opacity:.95}
+/* loading screen tap gate */
+.loading.tap #loadTxt{animation:tapBlink .9s ease-in-out infinite alternate;font-size:1.25em;letter-spacing:2px}
+.loading.tap{cursor:pointer}
+@keyframes tapBlink{to{opacity:.35}}
 </style>
 
 </head>
@@ -720,7 +773,6 @@ button.inst-corner{left:var(--pad) !important;top:var(--pad) !important;height:v
   </section>
 
   <!-- ================= VICTORY ================= -->
-  <button id="rotate" class="rotate" type="button"></button>
   <section id="victory" class="overlay hidden">
     <div class="card small-card victory-card">
       <div class="crown">&#9733;</div>
@@ -785,7 +837,6 @@ button.inst-corner{left:var(--pad) !important;top:var(--pad) !important;height:v
         <label class="switch-row"><span>Music</span><input type="checkbox" id="tglMusic" checked><i class="switch"></i></label>
         <label class="slider-row"><span>Volume</span><input type="range" id="rngVol" min="0" max="100" value="80"></label>
         <div class="switch-row" id="rowFull"><span>Full screen</span><button id="btnFullSet" class="btn secondary mini" type="button">TOGGLE</button></div>
-        <div class="switch-row" id="rowOrient"><span>Screen</span><div class="seg" id="segOrient"><button type="button" id="btnOrLand" class="on">LANDSCAPE</button><button type="button" id="btnOrPort">PORTRAIT</button></div></div>
       </div>
       <div class="settings inst-box" id="instBox">
         <div class="inst-title">&#128241; Install on your phone</div>
@@ -793,6 +844,36 @@ button.inst-corner{left:var(--pad) !important;top:var(--pad) !important;height:v
         <button id="btnInstall" class="btn hidden" type="button">INSTALL APP</button>
       </div>
       <button id="setBack" class="btn" type="button">BACK</button>
+    </div>
+  </section>
+
+  <!-- ================= ENEMY INTRO ================= -->
+  <section id="intro" class="overlay hidden">
+    <div class="card intro-card">
+      <div class="intro-ribbon">&#9888; NEW ENEMY!</div>
+      <div class="intro-stage"><canvas id="introCv" width="560" height="320"></canvas></div>
+      <h2 id="introName">ENEMY</h2>
+      <p id="introTip" class="intro-tip"></p>
+      <div class="intro-bar"><i id="introFill"></i></div>
+      <button id="introGo" class="btn" type="button">GOT IT</button>
+    </div>
+  </section>
+
+  <!-- ================= GET READY (spinner, then 3-2-1) ================= -->
+  <section id="ready" class="ready hidden">
+    <div class="ready-box">
+      <div class="ready-spin" id="readySpin"></div>
+      <div class="ready-num" id="readyNum"></div>
+      <div class="ready-txt" id="readyTxt">Getting ready...</div>
+    </div>
+  </section>
+
+  <!-- ================= ROTATE (phones held upright) ================= -->
+  <section id="rotateBlock" class="rotate-block">
+    <div class="rb-box">
+      <div class="rb-phone"><i></i></div>
+      <div class="rb-title">TURN YOUR PHONE SIDEWAYS</div>
+      <div class="rb-sub">Mosquito Survival is played in landscape.<br>Tap here to switch the screen automatically.</div>
     </div>
   </section>
 
@@ -2303,9 +2384,9 @@ function mkThreat(kind, props) {
   if (!G.shown[kind]) { G.shown[kind] = 1; if (!G.noShowcase && (+G.seen[kind] || 0) < SHOW_TIMES) G.showQueue.push(kind); }
   return e;
 }
-const SHOW_TIMES = 3; // each enemy intro plays in the first 3 runs on a device
+const SHOW_TIMES = 1e9; // each new enemy gets its intro card every run
 function startShowcase(kind) {
-  G.showcase = { kind, t: 0, dur: 3.2 }; G.invuln = Math.max(G.invuln, 1.4); SND.swoosh();
+  G.showcase = { kind, t: 0, dur: 4.0 }; G.invuln = Math.max(G.invuln, 1.4); SND.swoosh(); introOpen(kind);
   G.seen[kind] = (+G.seen[kind] || 0) + 1; store.setJson('mff_seen', G.seen);
 }
 const countKind = k => threats.reduce((n, t) => n + (t.kind === k ? 1 : 0), 0);
@@ -2849,12 +2930,12 @@ function drawPreyRing(e, t) {
 // with its name and a dodge tip, so players know who to avoid.
 const SHOW = {
   dragonfly: { s: 0.62, y: 0.52, draw: (c, t) => drawDragonfly(c, { x: 0, y: 0, face: 1, ph: 0 }, t) },
-  spray:     { s: 1.15, y: 0.52, draw: (c, t) => drawSprayCan(c, { x: 0, y: 0, ang: 0, slide: 1, state: 'enter' }, t) },
-  spider:    { s: 0.78, y: 0.56, draw: (c, t) => drawSpider(c, { ax: 0, ay: -600, x: 0, y: 40 + Math.sin(t * 4) * 8 }, t) },
+  spray:     { s: 1.15, y: 0.52, k: 2, card: (c, t) => { c.save(); c.beginPath(); c.rect(-112, -70, 152, 140); c.clip(); drawSprayCan(c, { x: 0, y: 0, ang: -0.25, slide: 1, state: 'enter' }, t); c.restore(); }, draw: (c, t) => drawSprayCan(c, { x: 0, y: 0, ang: 0, slide: 1, state: 'enter' }, t) },
+  spider:    { s: 0.78, y: 0.56, card: (c, t) => drawSpider(c, { ax: 0, ay: -110, x: 0, y: 40 + Math.sin(t * 4) * 8 }, t), draw: (c, t) => drawSpider(c, { ax: 0, ay: -600, x: 0, y: 40 + Math.sin(t * 4) * 8 }, t) },
   tech:      { s: 0.82, y: 0.74, draw: (c, t) => drawTech(c, { dir: 1, sc: 1, x: 0, y: 0, walk: t * 7, aim: -0.4, state: 'warn' }, t) },
   frog:      { s: 0.95, y: 0.7, draw: (c, t) => drawFrog(c, { x: 0, y: 0, face: 1, look: 0.3, mouth: 0.6, rise: 1 }, t) },
   wasp:      { s: 2.6, y: 0.52, draw: (c, t) => drawWasp(c, { x: 0, y: 0, face: 1, ph: 0, state: 'chase' }, t) },
-  zapper:    { s: 1.05, y: 0.55, draw: (c, t) => drawZapper(c, { x: 0, y: 0, pullR: 0, ay: -500 }, t) },
+  zapper:    { s: 1.05, y: 0.55, card: (c, t) => drawZapper(c, { x: 0, y: 0, pullR: 120, ay: -90 }, t), draw: (c, t) => drawZapper(c, { x: 0, y: 0, pullR: 0, ay: -500 }, t) },
   bat:       { s: 1.7, y: 0.52, draw: (c, t) => drawBat(c, { x: 0, y: 0, face: 1, ph: 0 }, t) },
   heron:     { s: 0.37, y: 0.84, draw: (c, t) => drawHeron(c, { x: 0, y: 0, face: 1, ph: 0, rise: 1, tongue: 0, mouth: 0, state: 'idle' }, t) },
   truck:     { s: 0.64, y: 0.8, draw: (c, t) => drawTruck(c, { x: 0, y: 0, dir: 1, sc: 1.4, ang: -2.0 }, t) }
@@ -2884,6 +2965,7 @@ function drawJoystick() {
   ctx.restore();
 }
 function drawShowcase(t) {
+  return;   // the enemy intro is now a normal pop-up card (see introOpen)
   const sc = G.showcase; if (!sc) return;
   const d = SHOW[sc.kind]; if (!d) return;
   const k = clamp(sc.t / sc.dur, 0, 1), bandIn = easeOut(clamp(sc.t / 0.35, 0, 1)), bandOut = 1 - clamp((sc.t - (sc.dur - 0.3)) / 0.3, 0, 1), vis = bandIn * bandOut;
@@ -2968,7 +3050,7 @@ function update(raw) {
       else if (G.victoryPending) { G.victoryPending = false; G.invuln = Math.max(G.invuln, 2.5); banner('ENDLESS BATTLE!', 'good', 4200, 'Titan mode: all points x1.5. Eat dragonflies, survive the hunters!'); }
     }
   }
-  if (G.showcase) { G.showcase.t += raw; G.invuln = Math.max(G.invuln, 1.4); if (G.showcase.t >= G.showcase.dur) G.showcase = null; }
+  if (G.showcase) { G.showcase.t += raw; G.invuln = Math.max(G.invuln, 1.4); if (els.introFill) els.introFill.style.width = Math.min(100, G.showcase.t / G.showcase.dur * 100) + '%'; if (G.showcase.t >= G.showcase.dur) { G.showcase = null; hide('intro'); } }
   else if (G.state === 'playing' && G.showQueue.length) startShowcase(G.showQueue.shift());
   const dt = raw * G.timeScale * (G.showcase ? 0.15 : 1);
   G.time += dt;
@@ -3146,7 +3228,7 @@ function makeIcons() {
 }
 function buildUI() {
   ['btnFull', 'hud', 'hudScore', 'hudBest', 'stageChips', 'stageName', 'stageLabel', 'growthText', 'growthFill', 'comboPill', 'comboVal', 'comboFill', 'hearts', 'threatVal', 'btnSound', 'btnPause',
-    'banner', 'hint', 'menu', 'pause', 'gameover', 'victory', 'menuChain', 'menuBoard', 'menuRecord', 'srvWarn', 'lb', 'lbMe', 'lbBoard', 'lbFoot', 'lbClose', 'lbBack', 'btnLBmenu', 'btnLBpause', 'btnLBgo', 'btnLBhud', 'btnSetHud', 'rotate', 'rowOrient', 'btnOrLand', 'btnOrPort', 'inst', 'instClose', 'instOk', 'instSub', 'instSteps', 'instArrow', 'btnSetMenu', 'btnSetPause', 'btnInstMenu', 'btnInstall', 'btnFullSet', 'rowFull', 'instNote', 'instBox', 'set', 'setClose', 'setBack', 'menuTip', 'inpName', 'inpDept', 'playInfo', 'playInfoTxt', 'btnSwitch', 'goTotal', 'loading', 'loadFill', 'loadTxt', 'loadTip', 'loadBug', 'btnPlay', 'btnResume', 'btnRestart', 'btnMenu', 'tglSfx', 'tglMusic', 'rngVol',
+    'banner', 'hint', 'menu', 'pause', 'gameover', 'victory', 'menuChain', 'menuBoard', 'menuRecord', 'srvWarn', 'lb', 'lbMe', 'lbBoard', 'lbFoot', 'lbClose', 'lbBack', 'btnLBmenu', 'btnLBpause', 'btnLBgo', 'btnLBhud', 'btnSetHud', 'rotateBlock', 'intro', 'introCv', 'introName', 'introTip', 'introFill', 'introGo', 'ready', 'readyNum', 'readyTxt', 'inst', 'instClose', 'instOk', 'instSub', 'instSteps', 'instArrow', 'btnSetMenu', 'btnSetPause', 'btnInstMenu', 'btnInstall', 'btnFullSet', 'rowFull', 'instNote', 'instBox', 'set', 'setClose', 'setBack', 'menuTip', 'inpName', 'inpDept', 'playInfo', 'playInfoTxt', 'btnSwitch', 'goTotal', 'loading', 'loadFill', 'loadTxt', 'loadTip', 'loadBug', 'btnPlay', 'btnResume', 'btnRestart', 'btnMenu', 'tglSfx', 'tglMusic', 'rngVol',
     'btnContinue', 'btnFinish', 'vicScore', 'goTitle', 'goScore', 'goBest', 'goStage', 'goStageImg', 'goEaten', 'goTime', 'goRecord', 'goBoard', 'goSaveState', 'btnAgain', 'btnGoMenu', 'goTip', 'app', 'flash'
   ].forEach(id => els[id] = $(id));
   els.stageBar = els.growthFill.parentNode;
@@ -3177,7 +3259,7 @@ function buildUI() {
   els.rngVol.value = Math.round(SND.vol * 100); els.tglSfx.checked = SND.sfxOn; els.tglMusic.checked = SND.musicOn;
   els.btnSound.classList.toggle('muted', SND.muted);
   els.inpName.value = store.get('mff_name', ''); els.inpDept.value = store.get('mff_dept', ''); G.locked = store.get('mff_locked', '') === '1' && !!els.inpName.value && !!els.inpDept.value; G.name = cleanName(els.inpName.value); G.dept = cleanDept(els.inpDept.value);
-  els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 15</span>';
+  els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 16</span>';
   syncStage(true); syncHearts(false); renderPlayInfo();
 }
 function saveSettings() { store.setJson('mff_set', { vol: SND.vol, sfx: SND.sfxOn, music: SND.musicOn, muted: SND.muted }); }
@@ -3428,9 +3510,11 @@ function startGame() {
     const bad = !nm ? els.inpName : els.inpDept; bad.classList.remove('shake'); void bad.offsetWidth; bad.classList.add('shake'); try { bad.focus(); } catch (x) {}
     els.menuTip.innerHTML = '<b style="color:#ffe14a">Please enter your name and department to play.</b>'; return;
   }
-  claiming = true; els.btnPlay.classList.add('busy'); SND.init(); SND.resume();
+  claiming = true; els.btnPlay.classList.add('busy'); gameGesture();
+  readyShow(); const tClick = performance.now();
   claimRun(nm, dp, res => {
     claiming = false; els.btnPlay.classList.remove('busy');
+    if (!res.allowed) readyHide();
     G.status = res.status || G.status; if (!(res.status && res.status.name)) { G.name = nm; G.dept = dp; }
     if (!res.allowed) {
       G.locked = true; store.set('mff_locked', '1'); store.set('mff_name', G.name); store.set('mff_dept', G.dept); G.state = G.state === 'gameover' ? 'gameover' : 'menu';
@@ -3438,13 +3522,13 @@ function startGame() {
       return;
     }
     G.locked = true; store.set('mff_locked', '1'); store.set('mff_name', G.name); store.set('mff_dept', G.dept);
-    beginGame();
+    readyTimer = setTimeout(() => readyCount(beginGame), Math.max(0, 900 - (performance.now() - tClick)));
   });
 }
 function beginGame() {
   SND.init(); SND.resume();
   if (window.matchMedia && window.matchMedia('(pointer:coarse)').matches && !fsEl()) toggleFullscreen(true);   // phones: use the whole screen
-  oriApply(true);
+  keepAwake();
   newGame(); input.joy = null; G.state = 'playing';
   hide('menu'); hide('gameover'); hide('pause'); hide('victory'); hide('banner'); show('hud');
   els.app.classList.add('playing');
@@ -3456,7 +3540,7 @@ function goMenu() {
   G.state = 'menu'; SND.stopBuzz(); SND.stopMusic(); SND.stopAmbience();
   hide('hud'); hide('pause'); hide('gameover'); hide('victory'); hide('banner'); hide('hint'); show('menu');
   els.app.classList.remove('playing');
-  els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 15</span>';
+  els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 16</span>';
   renderMenu(); SND.click();
 }
 function pauseGame() {
@@ -3490,7 +3574,7 @@ function bindEvents() {
   const playing = () => G.state === 'playing' || G.state === 'evolving';
   window.addEventListener('pointermove', e => { if (playing()) setPointer(e); }, { passive: true });
   canvas.addEventListener('pointerdown', e => { if (playing()) { setPointer(e, true); try { canvas.setPointerCapture(e.pointerId); } catch (x) {} } });
-  const skipShow = () => { if (G.showcase && G.showcase.t > 0.9) G.showcase.t = G.showcase.dur; };
+  const skipShow = () => introClose();
   canvas.addEventListener('pointerdown', skipShow);
   const up = e => { if (e.pointerType === 'touch') { input.has = false; if (input.joy && input.joy.id === e.pointerId) input.joy = null; } };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -3508,7 +3592,7 @@ function bindEvents() {
     if (k === 'Enter' && G.state === 'menu') { startGame(); return; }
     if (k === 'Enter' && G.state === 'gameover') { startGame(); return; }
     if (playing() && (k.indexOf('Arrow') === 0 || k === ' ')) e.preventDefault();
-    if (k === ' ' || k === 'Enter') { if (G.showcase && G.showcase.t > 0.9) G.showcase.t = G.showcase.dur; }
+    if (k === ' ' || k === 'Enter') introClose();
     input.keys[k] = true;
   });
   window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; input.keys[k] = false; });
@@ -3525,7 +3609,7 @@ function bindEvents() {
   document.addEventListener('pointerdown', () => { SND.init(); SND.resume(); }, { once: false, passive: true });
 
   els.btnPlay.addEventListener('click', startGame);
-  els.btnSwitch.addEventListener('click', () => { G.locked = false; store.set('mff_locked', ''); G.status = null; els.inpName.value = ''; els.inpDept.value = ''; G.name = ''; G.dept = ''; els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 15</span>'; renderPlayInfo(); renderMenu(); try { els.inpName.focus(); } catch (x) {} });
+  els.btnSwitch.addEventListener('click', () => { G.locked = false; store.set('mff_locked', ''); G.status = null; els.inpName.value = ''; els.inpDept.value = ''; G.name = ''; G.dept = ''; els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 16</span>'; renderPlayInfo(); renderMenu(); try { els.inpName.focus(); } catch (x) {} });
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setBoardTab(b.dataset.tab)));
   els.inpName.addEventListener('animationend', () => els.inpName.classList.remove('shake')); els.inpDept.addEventListener('animationend', () => els.inpDept.classList.remove('shake'));
   els.btnAgain.addEventListener('click', startGame);
@@ -3539,9 +3623,13 @@ function bindEvents() {
   els.btnInstMenu.addEventListener('click', doInstall);
   els.instClose.addEventListener('click', closeInstHelp); els.instOk.addEventListener('click', closeInstHelp);
   els.btnFullSet.addEventListener('click', () => toggleFullscreen());
-  els.btnOrLand.addEventListener('click', () => oriSet('land')); els.btnOrPort.addEventListener('click', () => oriSet('port'));
-  els.rotate.addEventListener('click', () => oriApply(true));
-  oriRender(); oriApply(false);
+  els.introGo.addEventListener('click', introClose); els.intro.addEventListener('pointerdown', e => { if (e.target === els.intro) introClose(); });
+  els.rotateBlock.addEventListener('click', gameGesture);
+  document.addEventListener('contextmenu', e => { if (!(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) e.preventDefault(); });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+  document.addEventListener('dblclick', e => { if (!(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) e.preventDefault(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && (G.state === 'playing' || G.state === 'evolving' || G.state === 'paused')) keepAwake(); });
+  blockCheck();
   try { if (window.ResizeObserver) { const ro = new ResizeObserver(queueFit); document.querySelectorAll('#app .overlay > .card').forEach(c => ro.observe(c)); } } catch (x) {}
   if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) els.rowFull.classList.add('hidden');
   initInstall();
@@ -3561,33 +3649,66 @@ function bindEvents() {
 }
 
 /* ============================== LAYOUT SYSTEM + ORIENTATION ========= */
-const ORI = { pref: (store.get('mff_orient', 'land') === 'port') ? 'port' : 'land' };   // landscape is the default
-function devPortrait() { return (window.innerHeight || 0) > (window.innerWidth || 0); }
-function oriMismatch() { return coarse && ((ORI.pref === 'land') === devPortrait()); }
-function oriLock() {
+function oriLock() {   // landscape only: works in fullscreen / installed app on Android; iOS cannot lock, so the rotate gate asks the player to turn the phone
   if (!coarse) return Promise.resolve(false);
-  try { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock(ORI.pref === 'land' ? 'landscape' : 'portrait').then(() => true, () => false); } catch (x) {}
+  try { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape').then(() => true, () => false); } catch (x) {}
   return Promise.resolve(false);
 }
-function oriHint() {
-  if (!els.rotate) return;
-  const m = oriMismatch();
-  els.rotate.textContent = ORI.pref === 'land' ? '\u21BB Tap to play in landscape, or turn your phone sideways' : '\u21BB Tap to play in portrait, or turn your phone upright';
-  els.rotate.classList.toggle('show', m);
+function gameGesture() { if (coarse && !fsEl()) toggleFullscreen(true); oriLock(); try { SND.init(); SND.resume(); } catch (x) {} }
+function blockCheck() {   // phones held upright get a full-screen "turn your phone" gate; the game pauses behind it
+  if (!els.rotateBlock) return;
+  const b = coarse && (window.innerHeight || 0) > (window.innerWidth || 0);
+  els.rotateBlock.classList.toggle('on', b);
+  if (b && (G.state === 'playing' || G.state === 'evolving')) pauseGame();
 }
-function oriRender() {
-  if (els.btnOrLand) { els.btnOrLand.classList.toggle('on', ORI.pref === 'land'); els.btnOrPort.classList.toggle('on', ORI.pref === 'port'); }
-  if (els.rowOrient) els.rowOrient.classList.toggle('hidden', !coarse);   // only phones/tablets need it
+/* ---- enemy intro card: the sprite is rendered once, cropped tight and centered, then shown in a normal pop-up ---- */
+const enemyCards = {};
+function enemyCard(kind) {
+  if (enemyCards[kind]) return enemyCards[kind];
+  const d = SHOW[kind]; if (!d) return null;
+  const q0 = QUAL.q; QUAL.q = 2;
+  const BW = 1000, BH = 1000, big = document.createElement('canvas'); big.width = BW; big.height = BH; const bc = big.getContext('2d');
+  try { bc.save(); bc.translate(BW / 2, BH / 2 + (d.cy || 0)); bc.scale(d.s * (d.k || 1), d.s * (d.k || 1)); (d.card || d.draw)(bc, 0.7); bc.restore(); } catch (e) {}
+  QUAL.q = q0;
+  let x0 = BW, y0 = BH, x1 = 0, y1 = 0;
+  try {
+    const im = bc.getImageData(0, 0, BW, BH).data;
+    for (let y = 0; y < BH; y += 2) for (let x = 0; x < BW; x += 2) if (im[(y * BW + x) * 4 + 3] > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  } catch (e) {}
+  if (x1 <= x0 || y1 <= y0) { x0 = 0; y0 = 0; x1 = BW; y1 = BH; }
+  const out = { cv: big, x: x0 - 4, y: y0 - 4, w: x1 - x0 + 8, h: y1 - y0 + 8 };
+  enemyCards[kind] = out; return out;
 }
-function oriApply(gesture) {
-  oriHint(); if (!coarse) return;
-  oriLock().then(ok => {
-    if (!oriMismatch()) { oriHint(); return; }
-    if (!ok && gesture && !fsEl() && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) { toggleFullscreen(true); setTimeout(() => oriLock().then(oriHint), 350); }
-    else oriHint();
-  });
+function introOpen(kind) {
+  if (!els.intro) return;
+  els.introName.textContent = (THREAT_NAMES[kind] || kind).toUpperCase();
+  els.introTip.textContent = THREAT_TIPS[kind] || '';
+  const cv = els.introCv, c2 = cv.getContext('2d'), e = enemyCard(kind);
+  c2.clearRect(0, 0, cv.width, cv.height);
+  if (e) { const m = 18, k = Math.min((cv.width - 2 * m) / e.w, (cv.height - 2 * m) / e.h); const w = e.w * k, h = e.h * k; c2.drawImage(e.cv, e.x, e.y, e.w, e.h, (cv.width - w) / 2, (cv.height - h) / 2, w, h); }
+  els.introFill.style.width = '0%';
+  const card = els.intro.querySelector('.card'); if (card) { card.style.animation = 'none'; void card.offsetWidth; card.style.animation = ''; }
+  show('intro'); queueFit();
 }
-function oriSet(p) { ORI.pref = p; store.set('mff_orient', p); oriRender(); oriApply(true); setTimeout(resize, 120); SND.click(); }
+function introClose() { if (G.showcase && G.showcase.t > 0.6) G.showcase.t = G.showcase.dur; }
+/* ---- get ready: mini spinner while the run is claimed, then 3-2-1-GO ---- */
+let readyTimer = 0;
+function readyShow() { clearTimeout(readyTimer); els.ready.classList.remove('count'); els.readyNum.className = 'ready-num'; els.readyTxt.textContent = 'Getting ready...'; show('ready'); }
+function readyHide() { clearTimeout(readyTimer); hide('ready'); }
+function readyCount(done) {
+  const seq = ['3', '2', '1', 'GO!'], tips = ['Stay near the pond edge', 'Green glow = safe to eat', 'Dodge the red rings', 'Fly!']; let i = 0;
+  els.ready.classList.add('count');
+  (function step() {
+    if (i >= seq.length) { readyHide(); done(); return; }
+    const go = i === seq.length - 1;
+    els.readyNum.textContent = seq[i]; els.readyNum.className = 'ready-num'; void els.readyNum.offsetWidth; els.readyNum.className = 'ready-num pop';
+    els.readyTxt.textContent = tips[i];
+    try { if (go) { SND.bells(4); } else SND.tone(520 + i * 90, 0.14, { type: 'triangle', vol: 0.16 }); } catch (x) {}
+    i++; readyTimer = setTimeout(step, go ? 520 : 820);
+  })();
+}
+let wakeLock = null;
+function keepAwake() { try { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(l => { wakeLock = l; }, () => {}); } catch (x) {} }
 // every card is scaled down (never up) so it always fits the visible screen, whatever the orientation or size
 let fitQueued = false;
 function fitCards() {
@@ -3628,7 +3749,7 @@ function resize() {
     threats.length = 0; clouds.length = 0;   // layout changed: restart the active dangers
   }
   els.app.dataset.orient = VW >= VH ? 'landscape' : 'portrait'; els.app.dataset.size = Math.min(VW, VH) < 420 ? 'xs' : Math.min(VW, VH) < 640 ? 's' : Math.min(VW, VH) < 900 ? 'm' : 'l';
-  oriHint(); queueFit();
+  blockCheck(); queueFit();
   buildBackground();
   P.x = clamp(P.x, 20, WW - 20); P.y = clamp(P.y, 20, HH - 24); updateCamera(0, true);
   for (const f of foods) if (f.mode === 'crawl') f.y = LAY.farY - f.r * 0.45 + 2;
@@ -3660,7 +3781,14 @@ function boot() {
   (function next() { if (i < steps.length) { steps[i++](); setTimeout(next, 40); } else waitDone(); })();
   function waitDone() {
     const el = performance.now() - t0;
-    if ((dataReady || el > 6000) && el > 1900) { setP(100, 'Ready - let\'s hunt!'); setTimeout(() => { if (L) { L.classList.add('done'); setTimeout(() => { if (L.parentNode) L.parentNode.removeChild(L); }, 700); } }, 350); }
+    if ((dataReady || el > 6000) && el > 1900) { setP(100, 'Ready - let\'s hunt!');
+      const finish = () => { gameGesture(); SND.click(); if (L) { L.classList.add('done'); setTimeout(() => { if (L.parentNode) L.parentNode.removeChild(L); }, 700); } };
+      if (/[?&]nogate/.test(location.search)) setTimeout(finish, 350);
+      else setTimeout(() => {   // tap to start: gives the browser the gesture it needs for full screen, landscape lock and sound
+        if (txt) txt.textContent = 'TAP TO START'; if (L) L.classList.add('tap'); let went = false;
+        const go = () => { if (went) return; went = true; document.removeEventListener('keydown', go); finish(); };
+        if (L) L.addEventListener('pointerdown', go); document.addEventListener('keydown', go);
+      }, 350); }
     else { if (el > 1200) setP(Math.min(97, 90 + (el - 1200) / 300), 'Loading the leaderboard...'); setTimeout(waitDone, 80); }
   }
   // inside an Apps Script iframe the viewport can settle a moment after load
@@ -3669,7 +3797,7 @@ function boot() {
 boot();
 
 // small handle for debugging / automated tests
-window.__MFF = { beginGame, eatFood, FOOD_BY_ID, SND, startShowcase, drawShowcase, SHOW, LAST, CAM, getWW: () => WW, getHH: () => HH, LAY, updateCamera, G, P, foods, threats, clouds, fx, input, STAGES, FOODS, SPAWNERS, update, render, newGame, startGame, endGame, hitPlayer, evolve, eatFood, spawnFood, spawnTech, pauseGame, resumeGame, goMenu, resize, TUPDATE, addScore, mosqScale,
+window.__MFF = { enemyCard, introOpen, readyCount, beginGame, eatFood, FOOD_BY_ID, SND, startShowcase, drawShowcase, SHOW, LAST, CAM, getWW: () => WW, getHH: () => HH, LAY, updateCamera, G, P, foods, threats, clouds, fx, input, STAGES, FOODS, SPAWNERS, update, render, newGame, startGame, endGame, hitPlayer, evolve, eatFood, spawnFood, spawnTech, pauseGame, resumeGame, goMenu, resize, TUPDATE, addScore, mosqScale,
   D: { drawHeron, drawTruck, truckNozzle, drawMosquito, drawFood, drawDragonfly, drawSpider, drawFrog, drawTongue, drawWasp, drawBat, drawZapper, drawTech, drawSprayCan, drawWarnIcon, techNozzle } };
 
 })();

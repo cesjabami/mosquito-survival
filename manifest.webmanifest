@@ -5,7 +5,7 @@
   "id": "./",
   "start_url": "./?source=app",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#1259b8",
   "theme_color": "#1259b8",
   "lang": "en",
@@ -32,5 +32,10 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "orientation": "landscape",
+  "display_override": [
+    "fullscreen",
+    "standalone"
   ]
 }
