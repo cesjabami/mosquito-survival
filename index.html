@@ -3167,21 +3167,25 @@ function instSteps() {
 }
 function renderInstall() {
   const st = INST.state, done = st === 'installed' || (!INST.shell && isAppMode());
+  const here = !done && INST.local && st !== 'ready' && INST.flag === 'done';        // installed earlier on this phone, we are in a normal browser tab
+  const paused = !done && !here && INST.local && st !== 'ready' && INST.flag === 'no';  // the pop-up was closed earlier; Chrome pauses it
   let note = '', showBtn = false, label = 'INSTALL APP';
   if (done) { note = '<b>Installed.</b> You are playing the app. No QR code needed anymore.'; }
+  else if (here) { note = '<b>Already installed on this phone.</b> Open <b>Mosquito Survival</b> from your home screen. If you removed it, open the Chrome menu (<b>&#8942;</b>) and tap <b>Install app</b>.'; }
   else if (INST.shell && st === 'ready') { note = 'Add the game to your home screen so you can open it any time. No QR code needed next time.'; showBtn = true; }
+  else if (paused) { note = 'Your browser pauses the install pop-up after it is closed. ' + instSteps(); }
   else if (INST.shell) { note = 'To add the game to your home screen: ' + instSteps(); }
   else if (INST.url) { note = 'Open the app page, then tap <b>Install</b>. After that the game opens from your home screen. No QR code needed.'; showBtn = true; label = 'GET THE APP'; }
   else { note = 'To add the game to your home screen: ' + instSteps(); }
   els.instNote.innerHTML = note;
   els.btnInstall.textContent = label; els.btnInstall.classList.toggle('hidden', !showBtn);
-  els.btnInstMenu.classList.toggle('hidden', done);
+  els.btnInstMenu.classList.toggle('hidden', done || here);
 }
 function doInstall() {
   SND.click();
   if (INST.local && INST.deferred) {
     const d = INST.deferred; INST.deferred = null; INST.state = 'wait';
-    try { d.prompt(); d.userChoice.then(() => renderInstall(), () => renderInstall()); } catch (e) {}
+    try { d.prompt(); d.userChoice.then(c => { INST.flag = (c && c.outcome === 'accepted') ? 'done' : 'no'; store.set('mff_inst', INST.flag); renderInstall(); }, () => renderInstall()); } catch (e) {}
     renderInstall(); return;
   }
   if (INST.shell && INST.state === 'ready') { try { window.top.postMessage({ mf: 'install' }, '*'); } catch (e) {} return; }
@@ -3201,9 +3205,9 @@ function initInstall() {
   let inFrame = true; try { inFrame = window.top !== window; } catch (e) { inFrame = true; }
   if (!inFrame) {
     // this page is the app itself (GitHub Pages): the browser tells us when it can be installed
-    INST.shell = true; INST.local = true; INST.state = isAppMode() ? 'installed' : (IS_IOS ? 'ios' : 'wait');
-    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.deferred = e; INST.state = 'ready'; renderInstall(); });
-    window.addEventListener('appinstalled', () => { INST.deferred = null; INST.state = 'installed'; renderInstall(); });
+    INST.shell = true; INST.local = true; INST.state = isAppMode() ? 'installed' : (IS_IOS ? 'ios' : 'wait'); INST.flag = store.get('mff_inst', '');
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.deferred = e; INST.state = 'ready'; INST.flag = ''; store.set('mff_inst', ''); renderInstall(); });
+    window.addEventListener('appinstalled', () => { INST.deferred = null; INST.state = 'installed'; INST.flag = 'done'; store.set('mff_inst', 'done'); renderInstall(); });
     renderInstall(); return;
   }
   window.addEventListener('message', e => {
