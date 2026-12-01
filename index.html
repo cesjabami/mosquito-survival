@@ -39,9 +39,13 @@
   var GAME_URL = 'https://script.google.com/macros/s/AKfycbyAKTAJDvoGozTd9g8ItaWOVy_u7FD2NRHkdXaPYhDxOfMnu0SOH-gBYyA2UQFGU2Y/exec';
   var f = document.getElementById('game'), s = document.getElementById('splash'), d = document.getElementById('direct');
   d.href = GAME_URL;
+  // Installed app: open the game page directly (more reliable on phones than a frame inside the app)
+  var APPMODE = false;
+  try { APPMODE = navigator.standalone === true || /[?&]source=app/.test(location.search) || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches)); } catch (e) {}
+  if (APPMODE && !/[?&]frame=1/.test(location.search)) { location.replace(GAME_URL); }
   f.addEventListener('load', function () { setTimeout(function () { s.classList.add('gone'); }, 600); });
   setTimeout(function () { d.style.display = 'block'; }, 12000);
-  f.src = GAME_URL;
+  if (!APPMODE || /[?&]frame=1/.test(location.search)) f.src = GAME_URL;
 
   // ---- install support: the game (inside the frame) asks this page about installing ----
   var deferred = null, gameWin = null, installed = false, closedBar = false;
