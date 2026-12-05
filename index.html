@@ -3165,7 +3165,7 @@ function claimRun(id, cb0) {
   const cb = r => { if (r && r.status) adoptIdentity(r.status); cb0(r); };
   const offline = () => { if (G.locked && G.name && cleanId(id) === G.id) cb(localStart({ name: G.name, dept: G.dept || '' })); else cb0({ ok: false, error: 'OFFLINE' }); };
   if (!GAS || G.backendOld) { offline(); return; }
-  try { GAS.withSuccessHandler(res => { if (res && res.ok) cb(res); else if (res && res.error === 'ID_NOT_FOUND') cb0({ ok: false, error: 'ID_NOT_FOUND' }); else offline(); }).withFailureHandler(offline).startRun({ id }); } catch (e) { offline(); }
+  try { GAS.withSuccessHandler(res => { if (res && res.ok) cb(res); else if (res && (res.error === 'ID_NOT_FOUND' || res.error === 'DEVICE_LOCKED' || res.error === 'NEED_UPDATE')) cb0({ ok: false, error: res.error }); else offline(); }).withFailureHandler(offline).startRun({ id, dev: DEV }); } catch (e) { offline(); }
 }
 function idMsg(html) { els.playInfoTxt.innerHTML = html; els.playInfo.classList.add('out'); }
 function signOut() { G.locked = false; G.id = ''; G.name = ''; G.dept = ''; G.status = null; store.set('mff_locked', ''); store.set('mff_id', ''); store.set('mff_name', ''); store.set('mff_dept', ''); if (els.inpName) els.inpName.value = ''; if (els.inpDept) els.inpDept.value = ''; }
@@ -3174,7 +3174,7 @@ function refreshStatus(cb) {
   if (!G.id || !G.name) { G.status = null; done(); return; }
   const local = () => { G.status = statusOf(localPlayers()[pKey(G.name, G.dept || '')]); done(); };
   if (!GAS || G.backendOld) { local(); return; }
-  try { GAS.withSuccessHandler(res => { if (res && res.ok) { G.status = res.status; adoptIdentity(res.status); done(); } else if (res && res.error === 'ID_NOT_FOUND') { signOut(); done(); } else local(); }).withFailureHandler(local).getPlayer({ id: G.id }); } catch (e) { local(); }
+  try { GAS.withSuccessHandler(res => { if (res && res.ok) { G.status = res.status; adoptIdentity(res.status); done(); } else if (res && (res.error === 'ID_NOT_FOUND' || res.error === 'DEVICE_LOCKED')) { signOut(); done(); idMsg('<b>' + idErrText(res.error) + '</b>'); } else local(); }).withFailureHandler(local).getPlayer({ id: G.id, dev: DEV }); } catch (e) { local(); }
 }
 function renderPlayInfo() {
   if (!els.playInfo) return;
@@ -3489,11 +3489,13 @@ function setBoardTab(t) {
   renderMenu(); if (lbOpen) renderLB(); if (!els.gameover.classList.contains('hidden')) renderBoard(els.goBoard, boardData, G.saved ? { name: G.name, dept: G.dept } : null, 10);
 }
 function cleanId(s) { return String(s || '').replace(/[^A-Za-z0-9\- ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24); }
+const DEV = (() => { const mk = () => { try { const a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a, b => (b < 16 ? '0' : '') + b.toString(16)).join(''); } catch (e) { return (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + 'x'.repeat(24)).replace(/[^a-z0-9]/g, 'x').slice(0, 32); } }; try { let d = localStorage.getItem('mapecon_dev'); if (!d || !/^[A-Za-z0-9]{20,64}$/.test(d)) { d = mk(); localStorage.setItem('mapecon_dev', d); } return d; } catch (e) { return mk(); } })();   // this phone's secret code (shared by both games, never shown)
+const idErrText = e => e === 'ID_NOT_FOUND' ? 'Employee ID not found. Check it and try again.' : e === 'DEVICE_LOCKED' ? 'This Employee ID is registered on another phone. Ask the admin to reset it.' : e === 'NEED_UPDATE' ? 'Please close and reopen the game to update it.' : 'Cannot reach the game server. Check your internet and try again.';
 function cleanDept(s) { return String(s || '').replace(/[\u0000-\u001f<>&"\\\/]/g, '').replace(/\s+/g, ' ').trim().slice(0, 22); }
 function cleanName(s) { return String(s || '').replace(/[\u0000-\u001f<>&"\\\/]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); }
 
 function showGameOver(win) {
-  const payload = { id: G.id, name: G.name, dept: G.dept || '', score: G.score, stage: G.maxStage + 1, seconds: Math.round(G.time) };
+  const payload = { id: G.id, dev: DEV, name: G.name, dept: G.dept || '', score: G.score, stage: G.maxStage + 1, seconds: Math.round(G.time) };
   G.saved = null;
   const prevBest = G.best, isRec = G.score > prevBest && G.score > 0;
   setTimeout(() => {
@@ -3537,6 +3539,12 @@ function showVictory() {
 
 /* ============================== FLOW ================================ */
 let claiming = false;
+let lkT = 0, lkSeq = 0;
+function lookupId(id) {
+  const s = GAS; if (!s || G.backendOld) return; const seq = ++lkSeq;
+  try { s.withSuccessHandler(r => { if (seq !== lkSeq || G.locked || cleanId(els.inpName.value) !== id) return; els.playInfoTxt.innerHTML = r && r.ok ? (r.locked ? '<b>This ID is registered on another phone.</b> Ask the admin to reset it.' : '&#10004; <b>' + escH(r.name) + '</b>' + (r.dept ? ' (' + escH(r.dept) + ')' : '') + ' &mdash; is this you? Tap PLAY.') : (r && r.error === 'ID_NOT_FOUND' ? '<b>Employee ID not found.</b> Check it and try again.' : ''); }).withFailureHandler(() => {}).checkId({ id, dev: DEV }); } catch (e) { /* ignore */ }
+}
+function onIdTyping() { if (G.locked) return; clearTimeout(lkT); const id = cleanId(els.inpName.value); if (id.replace(/\D/g, '').length < 8) { lkSeq++; renderPlayInfo(); return; } lkT = setTimeout(() => lookupId(id), 700); }
 function startGame() {
   if (claiming) return;
   const id = G.locked && G.id ? G.id : cleanId(els.inpName.value);
@@ -3550,10 +3558,10 @@ function startGame() {
     claiming = false; els.btnPlay.classList.remove('busy');
     if (!res.ok) {
       readyHide(); const bad = els.inpName; bad.classList.remove('shake'); void bad.offsetWidth; bad.classList.add('shake');
-      if (res.error === 'ID_NOT_FOUND' && G.locked) { signOut(); renderPlayInfo(); }
+      if ((res.error === 'ID_NOT_FOUND' || res.error === 'DEVICE_LOCKED') && G.locked) { signOut(); renderPlayInfo(); }
       if (G.state === 'gameover') { hide('gameover'); }
       hide('pause'); hide('hud'); hide('banner'); hide('hint'); els.app.classList.remove('playing'); try { SND.stopBuzz(); } catch (x) {} show('menu'); G.state = 'menu';
-      idMsg(res.error === 'ID_NOT_FOUND' ? '<b>Employee ID not found. Check it and try again.</b>' : '<b>Cannot reach the game server. Check your internet and try again.</b>');
+      idMsg('<b>' + idErrText(res.error) + '</b>');
       return;
     }
     if (!res.allowed) readyHide();
@@ -3663,7 +3671,7 @@ function bindEvents() {
   els.btnPlay.addEventListener('click', startGame);
   els.btnSwitch.addEventListener('click', () => { signOut(); els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 16</span>'; renderPlayInfo(); renderMenu(); try { els.inpName.focus(); } catch (x) {} });
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setBoardTab(b.dataset.tab)));
-  els.inpName.addEventListener('animationend', () => els.inpName.classList.remove('shake')); els.inpName.addEventListener('input', () => { if (!G.locked) renderPlayInfo(); }); els.inpDept.addEventListener('animationend', () => els.inpDept.classList.remove('shake'));
+  els.inpName.addEventListener('animationend', () => els.inpName.classList.remove('shake')); els.inpName.addEventListener('input', onIdTyping); els.inpDept.addEventListener('animationend', () => els.inpDept.classList.remove('shake'));
   els.btnAgain.addEventListener('click', startGame);
   els.btnGoMenu.addEventListener('click', goMenu);
   els.btnLBmenu.addEventListener('click', openLB); els.btnLBpause.addEventListener('click', openLB); els.btnLBgo.addEventListener('click', openLB);
