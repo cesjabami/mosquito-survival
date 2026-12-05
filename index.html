@@ -754,9 +754,8 @@ img{-webkit-user-drag:none;user-drag:none}
       </div>
 
       <div class="start-row">
-        <input id="inpName" class="name-input" type="text" maxlength="14" placeholder="Your name" autocomplete="off" spellcheck="false" aria-label="Your name">
-        <input id="inpDept" class="name-input dept-input" type="text" maxlength="22" placeholder="Department" list="deptList" autocomplete="off" spellcheck="false" aria-label="Department">
-        <datalist id="deptList"><option value="Human Resources"><option value="Operations"><option value="Sales"><option value="Marketing"><option value="Finance"><option value="Accounting"><option value="Admin"><option value="IT"><option value="Technical"><option value="Logistics"><option value="Purchasing"><option value="Management"></datalist>
+        <input id="inpName" class="name-input" type="text" maxlength="24" placeholder="Employee ID" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Employee ID" style="width:min(240px,60vw);text-align:center">
+        <input id="inpDept" class="name-input dept-input" type="hidden" hidden style="display:none" tabindex="-1" aria-hidden="true">
         <button id="btnPlay" class="btn big">PLAY</button>
       </div>
       <div class="play-info" id="playInfo"><span id="playInfoTxt"></span> <button type="button" id="btnSwitch" class="link-btn hidden">Not you? Switch player</button></div>
@@ -3157,33 +3156,35 @@ function localSave(pl) {
 }
 // the server keeps the first spelling of a player's name / department: adopt it so every device shows the same identity
 function adoptIdentity(st) {
-  if (!st || !st.name || !st.dept || (st.name === G.name && st.dept === G.dept)) return;
-  G.name = st.name; G.dept = st.dept;
-  if (els.inpName) { els.inpName.value = st.name; els.inpDept.value = st.dept; }
-  store.set('mff_name', st.name); store.set('mff_dept', st.dept);
+  if (!st || !st.name || (st.name === G.name && (st.dept || '') === (G.dept || ''))) return;
+  G.name = st.name; G.dept = st.dept || '';
+  if (els.inpName && G.locked) els.inpName.value = st.name;
+  store.set('mff_name', st.name); store.set('mff_dept', G.dept);
 }
-function claimRun(nm, dp, cb0) {
+function claimRun(id, cb0) {
   const cb = r => { if (r && r.status) adoptIdentity(r.status); cb0(r); };
-  const pl = { name: nm, dept: dp }, local = () => cb(localStart(pl));
-  if (!GAS || G.backendOld) { local(); return; }
-  try { GAS.withSuccessHandler(res => { if (res && res.ok) cb(res); else local(); }).withFailureHandler(local).startRun(pl); } catch (e) { local(); }
+  const offline = () => { if (G.locked && G.name && cleanId(id) === G.id) cb(localStart({ name: G.name, dept: G.dept || '' })); else cb0({ ok: false, error: 'OFFLINE' }); };
+  if (!GAS || G.backendOld) { offline(); return; }
+  try { GAS.withSuccessHandler(res => { if (res && res.ok) cb(res); else if (res && res.error === 'ID_NOT_FOUND') cb0({ ok: false, error: 'ID_NOT_FOUND' }); else offline(); }).withFailureHandler(offline).startRun({ id }); } catch (e) { offline(); }
 }
+function idMsg(html) { els.playInfoTxt.innerHTML = html; els.playInfo.classList.add('out'); }
+function signOut() { G.locked = false; G.id = ''; G.name = ''; G.dept = ''; G.status = null; store.set('mff_locked', ''); store.set('mff_id', ''); store.set('mff_name', ''); store.set('mff_dept', ''); if (els.inpName) els.inpName.value = ''; if (els.inpDept) els.inpDept.value = ''; }
 function refreshStatus(cb) {
   const done = () => { renderPlayInfo(); if (cb) cb(); };
-  if (!G.name || !G.dept) { G.status = null; done(); return; }
-  const local = () => { G.status = statusOf(localPlayers()[pKey(G.name, G.dept)]); done(); };
+  if (!G.id || !G.name) { G.status = null; done(); return; }
+  const local = () => { G.status = statusOf(localPlayers()[pKey(G.name, G.dept || '')]); done(); };
   if (!GAS || G.backendOld) { local(); return; }
-  try { GAS.withSuccessHandler(res => { if (res && res.ok) { G.status = res.status; adoptIdentity(res.status); done(); } else local(); }).withFailureHandler(local).getPlayer({ name: G.name, dept: G.dept }); } catch (e) { local(); }
+  try { GAS.withSuccessHandler(res => { if (res && res.ok) { G.status = res.status; adoptIdentity(res.status); done(); } else if (res && res.error === 'ID_NOT_FOUND') { signOut(); done(); } else local(); }).withFailureHandler(local).getPlayer({ id: G.id }); } catch (e) { local(); }
 }
 function renderPlayInfo() {
   if (!els.playInfo) return;
   const st = G.status, left = st ? st.left : DAILY_LIMIT;
-  els.playInfoTxt.innerHTML = st ? 'Games today: <b>' + st.used + ' / ' + st.limit + '</b> &middot; Your total score: <b>' + fmtNum(st.total) + '</b>' : 'You can play <b>' + DAILY_LIMIT + ' games</b> a day. Your scores add up!';
+  els.playInfoTxt.innerHTML = st ? (G.locked && G.name ? 'Hi <b>' + G.name + '</b>! ' : '') + 'Games today: <b>' + st.used + ' / ' + st.limit + '</b> &middot; Total score: <b>' + fmtNum(st.total) + '</b>' : (G.locked && G.name ? 'Hi <b>' + G.name + '</b>! Tap PLAY. ' : '<b>Type your Employee ID</b> (like HRID-2024-0037) and tap PLAY. ') + DAILY_LIMIT + ' games a day; scores add up!';
   els.playInfo.classList.toggle('out', !!st && left <= 0);
   els.btnPlay.classList.toggle('locked', !!st && left <= 0);
   els.btnPlay.textContent = st && left <= 0 ? 'TOMORROW!' : 'PLAY';
   if (st && left <= 0) els.menuTip.innerHTML = '<b style="color:#ffe14a">You used all ' + st.limit + ' games today. Come back tomorrow - your total score is safe!</b>';
-  const lk = !!G.locked; els.inpName.readOnly = lk; els.inpDept.readOnly = lk; els.inpName.classList.toggle('locked', lk); els.inpDept.classList.toggle('locked', lk);
+  const lk = !!G.locked; els.inpName.readOnly = lk; els.inpDept.readOnly = true; els.inpName.placeholder = 'Employee ID'; els.inpName.classList.toggle('locked', lk); els.inpDept.classList.toggle('locked', lk);
   els.btnSwitch.classList.toggle('hidden', !lk); renderRecord();
 }
 function submitScore(payload, done) {
@@ -3276,7 +3277,7 @@ function buildUI() {
   if (set.muted != null) SND.muted = !!set.muted;
   els.rngVol.value = Math.round(SND.vol * 100); els.tglSfx.checked = SND.sfxOn; els.tglMusic.checked = SND.musicOn;
   els.btnSound.classList.toggle('muted', SND.muted);
-  els.inpName.value = store.get('mff_name', ''); els.inpDept.value = store.get('mff_dept', ''); G.locked = store.get('mff_locked', '') === '1' && !!els.inpName.value && !!els.inpDept.value; G.name = cleanName(els.inpName.value); G.dept = cleanDept(els.inpDept.value);
+  G.id = cleanId(store.get('mff_id', '')); G.name = cleanName(store.get('mff_name', '')); G.dept = cleanDept(store.get('mff_dept', '')); G.locked = store.get('mff_locked', '') === '1' && !!G.id && !!G.name; els.inpName.value = G.locked ? G.name : ''; els.inpDept.value = '';
   els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 16</span>';
   syncStage(true); syncHearts(false); renderPlayInfo();
 }
@@ -3468,7 +3469,7 @@ function initInstall() {
 let lbOpen = false;
 function renderLB() {
   const st = G.status, me = els.lbMe;
-  if (G.name && G.dept) {
+  if (G.name) {
     const has = st && st.games > 0;
     me.innerHTML = '<div class="lb-who"><b>' + escH(G.name) + '</b><span>' + escH(G.dept) + '</span></div><div class="lb-stats">' +
       '<div><span>Rank</span><b>' + (has && st.rank ? '#' + st.rank : '-') + '</b>' + (has && st.of ? '<small>of ' + st.of + '</small>' : '') + '</div>' +
@@ -3480,7 +3481,6 @@ function renderLB() {
 }
 function openLB() {
   if (lbOpen) return; lbOpen = true; show('lb'); SND.click();
-  if (!G.locked && els.inpName) { G.name = cleanName(els.inpName.value); G.dept = cleanDept(els.inpDept.value); }
   renderLB(); refreshBoards(() => { if (lbOpen) renderLB(); });
 }
 function closeLB() { if (!lbOpen) return; lbOpen = false; hide('lb'); SND.click(); }
@@ -3488,11 +3488,12 @@ function setBoardTab(t) {
   boardTab = t; document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   renderMenu(); if (lbOpen) renderLB(); if (!els.gameover.classList.contains('hidden')) renderBoard(els.goBoard, boardData, G.saved ? { name: G.name, dept: G.dept } : null, 10);
 }
+function cleanId(s) { return String(s || '').replace(/[^A-Za-z0-9\- ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24); }
 function cleanDept(s) { return String(s || '').replace(/[\u0000-\u001f<>&"\\\/]/g, '').replace(/\s+/g, ' ').trim().slice(0, 22); }
 function cleanName(s) { return String(s || '').replace(/[\u0000-\u001f<>&"\\\/]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); }
 
 function showGameOver(win) {
-  const payload = { name: G.name, dept: G.dept, score: G.score, stage: G.maxStage + 1, seconds: Math.round(G.time) };
+  const payload = { id: G.id, name: G.name, dept: G.dept || '', score: G.score, stage: G.maxStage + 1, seconds: Math.round(G.time) };
   G.saved = null;
   const prevBest = G.best, isRec = G.score > prevBest && G.score > 0;
   setTimeout(() => {
@@ -3538,23 +3539,31 @@ function showVictory() {
 let claiming = false;
 function startGame() {
   if (claiming) return;
-  const nm = cleanName(els.inpName.value) || G.name || '', dp = cleanDept(els.inpDept.value) || G.dept || '';
-  if (!nm || !dp) {
-    const bad = !nm ? els.inpName : els.inpDept; bad.classList.remove('shake'); void bad.offsetWidth; bad.classList.add('shake'); try { bad.focus(); } catch (x) {}
-    els.menuTip.innerHTML = '<b style="color:#ffe14a">Please enter your name and department to play.</b>'; return;
+  const id = G.locked && G.id ? G.id : cleanId(els.inpName.value);
+  if (!id) {
+    const bad = els.inpName; bad.classList.remove('shake'); void bad.offsetWidth; bad.classList.add('shake'); try { bad.focus(); } catch (x) {}
+    idMsg('<b>Please type your Employee ID to play.</b>'); return;
   }
   claiming = true; els.btnPlay.classList.add('busy'); gameGesture();
   readyShow(); const tClick = performance.now();
-  claimRun(nm, dp, res => {
+  claimRun(id, res => {
     claiming = false; els.btnPlay.classList.remove('busy');
+    if (!res.ok) {
+      readyHide(); const bad = els.inpName; bad.classList.remove('shake'); void bad.offsetWidth; bad.classList.add('shake');
+      if (res.error === 'ID_NOT_FOUND' && G.locked) { signOut(); renderPlayInfo(); }
+      if (G.state === 'gameover') { hide('gameover'); }
+      hide('pause'); hide('hud'); hide('banner'); hide('hint'); els.app.classList.remove('playing'); try { SND.stopBuzz(); } catch (x) {} show('menu'); G.state = 'menu';
+      idMsg(res.error === 'ID_NOT_FOUND' ? '<b>Employee ID not found. Check it and try again.</b>' : '<b>Cannot reach the game server. Check your internet and try again.</b>');
+      return;
+    }
     if (!res.allowed) readyHide();
-    G.status = res.status || G.status; if (!(res.status && res.status.name)) { G.name = nm; G.dept = dp; }
+    G.status = res.status || G.status; G.id = id; G.locked = true; els.inpName.value = G.name;
+    store.set('mff_locked', '1'); store.set('mff_id', G.id); store.set('mff_name', G.name); store.set('mff_dept', G.dept || '');
     if (!res.allowed) {
-      G.locked = true; store.set('mff_locked', '1'); store.set('mff_name', G.name); store.set('mff_dept', G.dept); G.state = G.state === 'gameover' ? 'gameover' : 'menu';
+      G.state = G.state === 'gameover' ? 'gameover' : 'menu';
       renderPlayInfo(); if (G.state === 'gameover') renderGoTotal(); else { hide('gameover'); hide('pause'); hide('hud'); hide('banner'); hide('hint'); els.app.classList.remove('playing'); try { SND.stopBuzz(); } catch (x) {} show('menu'); G.state = 'menu'; }
       return;
     }
-    G.locked = true; store.set('mff_locked', '1'); store.set('mff_name', G.name); store.set('mff_dept', G.dept);
     readyTimer = setTimeout(() => readyCount(beginGame), Math.max(0, 900 - (performance.now() - tClick)));
   });
 }
@@ -3652,9 +3661,9 @@ function bindEvents() {
   document.addEventListener('pointerdown', () => { SND.init(); SND.resume(); }, { once: false, passive: true });
 
   els.btnPlay.addEventListener('click', startGame);
-  els.btnSwitch.addEventListener('click', () => { G.locked = false; store.set('mff_locked', ''); G.status = null; els.inpName.value = ''; els.inpDept.value = ''; G.name = ''; G.dept = ''; els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 16</span>'; renderPlayInfo(); renderMenu(); try { els.inpName.focus(); } catch (x) {} });
+  els.btnSwitch.addEventListener('click', () => { signOut(); els.menuTip.innerHTML = '<b>Did you know?</b> ' + pick(TIPS) + ' <span style="opacity:.55;font-size:10px;white-space:nowrap">&middot; build 16</span>'; renderPlayInfo(); renderMenu(); try { els.inpName.focus(); } catch (x) {} });
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setBoardTab(b.dataset.tab)));
-  els.inpName.addEventListener('animationend', () => els.inpName.classList.remove('shake')); els.inpDept.addEventListener('animationend', () => els.inpDept.classList.remove('shake'));
+  els.inpName.addEventListener('animationend', () => els.inpName.classList.remove('shake')); els.inpName.addEventListener('input', () => { if (!G.locked) renderPlayInfo(); }); els.inpDept.addEventListener('animationend', () => els.inpDept.classList.remove('shake'));
   els.btnAgain.addEventListener('click', startGame);
   els.btnGoMenu.addEventListener('click', goMenu);
   els.btnLBmenu.addEventListener('click', openLB); els.btnLBpause.addEventListener('click', openLB); els.btnLBgo.addEventListener('click', openLB);
@@ -3846,6 +3855,7 @@ window.__MFF = { enemyCard, introOpen, readyCount, beginGame, eatFood, FOOD_BY_I
   D: { drawHeron, drawTruck, truckNozzle, drawMosquito, drawFood, drawDragonfly, drawSpider, drawFrog, drawTongue, drawWasp, drawBat, drawZapper, drawTech, drawSprayCan, drawWarnIcon, techNozzle } };
 
 })();
+
 </script>
 
 <script>if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });</script>
